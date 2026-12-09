@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 2027 统考考生在线打气祝福墙：所有登录用户可读，本人发布
+    match /uec_wishes/{wishId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.authorId == request.auth.uid;
+    }
+
+    // 教职员应聘简历投递：求职者本人可提交与读取自己投递的申请
+    match /job_applications/{applicationId} {
+      allow read: if request.auth != null && (resource.data.applicantUid == request.auth.uid || resource.data.isPublic == true);
+      allow create: if request.auth != null && request.resource.data.applicantUid == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.applicantUid == request.auth.uid;
+    }
+
+    // 单点登录与系统审计日志
+    match /portal_access_logs/{logId} {
+      allow read, create: if request.auth != null;
+    }
+  }
+}
