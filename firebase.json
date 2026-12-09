@@ -1,0 +1,8 @@
+{
+  "firestore": {
+    "database": "jitsinofficialweb",
+    "location": "asia-southeast1",
+    "rules": "frontend/firebase/firestore.rules",
+    "indexes": "frontend/firebase/firestore.indexes.json"
+  }
+}
