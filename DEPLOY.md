@@ -34,11 +34,11 @@ Notes:
 - If the chat shows the "temporarily unavailable" message with the school phone number, a limit was hit; this is intended.
 
 ## Temporary public site (Firebase Hosting in front of Cloud Run)
-- URL: https://jitsin-ind-edu-my.web.app (also .firebaseapp.com). Config:  ->  (site ), which rewrites every path to the Cloud Run service .
-- Deploy/update it: [1m[31mError:[39m[22m Invalid project id: [1mjit-sin-ai[22m. (the Cloud Run service itself is updated with ).
-- Requirements already handled: the Hosting origins are in  (cloudbuild.yaml), the domains are in the reCAPTCHA key, and .
-- Do NOT use the sites  (redirects to the ICT site) or  (live ICT platform); they belong to other things in this project.
-- Replacing it later: either deploy the new website to another Hosting site / domain and point the school domain there, or run [1m[31mError:[39m[22m Invalid project id: [1mjit-sin-ai[22m. to take this one down. Nothing else depends on it.
+- URL: https://jitsin-ind-edu-my.web.app (also https://jitsin-ind-edu-my.firebaseapp.com). Config: `firebase.json` -> `hosting` (site `jitsin-ind-edu-my`), which rewrites every path to the Cloud Run service `jitsin-web`.
+- Update the Hosting config: `firebase.cmd deploy --only hosting --project jit-sin-ai`. The Cloud Run service itself is updated with `gcloud builds submit --config cloudbuild.yaml`.
+- Already handled: the Hosting origins are in `_ALLOWED_ORIGINS` (cloudbuild.yaml), both domains are in the reCAPTCHA key, and `TRUST_PROXY_HOPS=2`.
+- Do NOT use the sites `jit-sin-ai` (redirects to the ICT site) or `jsi-ict` (live ICT platform); they belong to other things in this project.
+- Replacing it later: deploy the new website to another Hosting site or domain and point the school domain there, or take this one down with `firebase.cmd hosting:disable --site jitsin-ind-edu-my --project jit-sin-ai`. Nothing else depends on it.
 
 ## 1. Firebase
 1. console.firebase.google.com -> Add project (choose your existing Google Cloud project).
