@@ -9,16 +9,40 @@ import express from 'express';
 import { GoogleAuth } from 'google-auth-library';
 import fetch from 'node-fetch';
 import rateLimit from 'express-rate-limit';
-import { WebSocketServer, WebSocket } from 'ws';
+import { initializeApp as initializeFirebaseAdmin } from 'firebase-admin/app';
+import { getAppCheck } from 'firebase-admin/app-check';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const app = express();
-app.use(express.json({limit: process?.env?.API_PAYLOAD_MAX_SIZE || "7mb"}));
 
-const PORT = process?.env?.API_BACKEND_PORT || 5000;
-const API_BACKEND_HOST = process?.env?.API_BACKEND_HOST || "127.0.0.1";
+// ---- Abuse-protection limits (this is a public site: anyone can reach /api-proxy) ----
+// Max request body accepted by the backend (the chat sends ~2 KB).
+const MAX_REQUEST_BODY = '32kb';
+// Hard cap on tokens Gemini may generate per reply (enforced server-side, whatever the client asks for).
+const MAX_OUTPUT_TOKENS = 1024;
+// Only this model may be called through the proxy.
+const ALLOWED_MODELS = new Set(['gemini-2.5-flash']);
+const ALLOWED_API_VERSIONS = new Set(['v1', 'v1beta1']);
+// Per-IP and global request budgets per 15 min (counted per Cloud Run instance, in memory).
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LIMIT_PER_IP = 20;
+const RATE_LIMIT_GLOBAL = 60;
+// Extra browser origins allowed to call /api-proxy (comma-separated). Same-origin is always allowed.
+const ALLOWED_ORIGINS = new Set((process?.env?.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean));
+
+// Firebase App Check (invisible reCAPTCHA; visitors never sign in).
+//   off     = not checked (default, used for local development)
+//   monitor = tokens are verified and problems are logged, but nobody is blocked
+//   enforce = requests without a valid token are rejected with 403
+const APP_CHECK_MODE = (process?.env?.APP_CHECK_MODE || 'off').toLowerCase();
+
+app.use(express.json({limit: MAX_REQUEST_BODY}));
+
+// Cloud Run injects PORT and requires listening on 0.0.0.0; locally we stay on 127.0.0.1:5000.
+const PORT = process?.env?.PORT || process?.env?.API_BACKEND_PORT || 5000;
+const API_BACKEND_HOST = process?.env?.API_BACKEND_HOST || (process?.env?.PORT ? "0.0.0.0" : "127.0.0.1");
 
 const GOOGLE_CLOUD_LOCATION = process?.env?.GOOGLE_CLOUD_LOCATION;
 const GOOGLE_CLOUD_PROJECT = process?.env?.GOOGLE_CLOUD_PROJECT;
@@ -26,29 +50,77 @@ if (!GOOGLE_CLOUD_PROJECT || !GOOGLE_CLOUD_LOCATION) {
   console.error("Error: Environment variables GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION must be set.");
   process.exit(1);
 }
-const PROXY_HEADER = process?.env?.PROXY_HEADER;
-if (!PROXY_HEADER) {
-  console.error("Error: Environment variables PROXY_HEADER must be set.");
-  process.exit(1);
-}
 
 app.set('trust proxy', 1 /* number of proxies between user and server */);
 
-// IMPORTANT: Vertex AI Studio Rate Limiting
-// This rate limiting configuration protects your backend APIs from abuse.
-// Removing it exposes your service to DoS attacks and unexpected costs.
-const proxyLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // Set ratelimit window at 15min (in ms)
-    max: 100, // Limit each IP to 100 requests per window 
-    standardHeaders: true, // Return rate limit info in the "RateLimit-*" headers
-    legacyHeaders: false, // no "X-RateLimit-*" headers
-    message: {
-      error: 'Too many requests',
-      message: 'You have exceed the request limit, please try again later.'
-    },
+// IMPORTANT: Rate limiting protects your Vertex AI budget from abuse. Do not remove it.
+// Order matters: origin check first (so junk requests don't use up quota), then per-IP, then global.
+// trust proxy = 1 hop (Cloud Run's front end). If you add a load balancer in front, change it to 2.
+function sameOriginOnly(req, res, next) {
+  const origin = req.headers.origin;
+  let ok = false;
+  if (origin) {
+    if (ALLOWED_ORIGINS.has(origin)) ok = true;
+    else { try { ok = new URL(origin).host === req.headers.host; } catch { ok = false; } }
+  }
+  // NOTE: Origin can be forged by non-browser clients. This only stops other websites from
+  // embedding this API; it is not authentication. Real protection = limits below + quotas + budget.
+  if (!ok) return res.status(403).json({ error: 'Forbidden', message: 'Requests must come from this website.' });
+  next();
+}
+let appCheckService = null;
+function getAppCheckService() {
+  if (!appCheckService) {
+    appCheckService = getAppCheck(initializeFirebaseAdmin({ projectId: GOOGLE_CLOUD_PROJECT }));
+  }
+  return appCheckService;
+}
+
+async function appCheckGuard(req, res, next) {
+  if (APP_CHECK_MODE !== 'monitor' && APP_CHECK_MODE !== 'enforce') return next();
+  const token = req.headers['x-firebase-appcheck'];
+  let problem = null;
+  if (!token || typeof token !== 'string') {
+    problem = 'missing App Check token';
+  } else {
+    try {
+      await getAppCheckService().verifyToken(token);
+    } catch (err) {
+      // Invalid/expired token => problem. Our own errors (network, misconfiguration) must not take the chat down.
+      const invalid = err?.code === 'app-check/invalid-argument' || err?.code === 'app-check/invalid-token' || /decoding|signature|expired|audience|issuer|jwt/i.test(err?.message || '');
+      if (invalid) problem = 'invalid App Check token';
+      else console.error('[AppCheck] verification unavailable, allowing request:', err?.code || err?.message);
+    }
+  }
+  if (problem) {
+    console.warn(`[AppCheck] ${problem} (mode=${APP_CHECK_MODE})`);
+    if (APP_CHECK_MODE === 'enforce') {
+      return res.status(403).json({ error: 'Forbidden', message: 'App Check verification failed.' });
+    }
+  }
+  next();
+}
+
+const rateLimitedMessage = {
+  error: 'Too many requests',
+  message: 'You have exceeded the request limit, please try again later.'
+};
+const ipLimiter = rateLimit({
+  windowMs: RATE_LIMIT_WINDOW_MS,
+  limit: RATE_LIMIT_PER_IP,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: rateLimitedMessage,
 });
-// Apply the rate limiter to the /api-proxy route before the main proxy logic
-app.use('/api-proxy', proxyLimiter);
+const globalLimiter = rateLimit({
+  windowMs: RATE_LIMIT_WINDOW_MS,
+  limit: RATE_LIMIT_GLOBAL,
+  keyGenerator: () => 'global',
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: rateLimitedMessage,
+});
+app.use('/api-proxy', sameOriginOnly, appCheckGuard, ipLimiter, globalLimiter);
 
 const API_CLIENT_MAP = [
  {
@@ -59,17 +131,6 @@ const API_CLIENT_MAP = [
     },
     getLinkedResourceName: null,
     bodyPolicy: "generate_content",
-    isStreaming: false,
-    transformFn: null,
-  },
- {
-    name: "VertexGenAi:predict",
-    patternForProxy: "https://aiplatform.googleapis.com/{{version}}/publishers/google/models/{{model}}:predict",
-    getApiEndpoint: (context, params) => {
-      return `https://aiplatform.clients6.google.com/${params['version']}/projects/${context.projectId}/locations/${context.region}/publishers/google/models/${params['model']}:predict`;
-    },
-    getLinkedResourceName: null,
-    bodyPolicy: "opaque",
     isStreaming: false,
     transformFn: null,
   },
@@ -247,6 +308,27 @@ function validateProxiedRequestBody(bodyText, policy) {
   return violation ? { allowed: false, reason: violation } : { allowed: true };
 }
 
+// Server-side enforcement of cost limits, regardless of what the browser sends:
+// no tools (search/code execution), one candidate, capped output tokens, no extended thinking.
+function hardenGenerateContentBody(bodyText) {
+  if (bodyText === undefined || bodyText === null || bodyText === '') return bodyText;
+  const b = JSON.parse(bodyText);
+  delete b.tools;
+  delete b.toolConfig;
+  delete b.tool_config;
+  const gc = { ...(isPlainObject(b.generation_config) ? b.generation_config : {}), ...(isPlainObject(b.generationConfig) ? b.generationConfig : {}) };
+  delete b.generation_config;
+  const requested = Number(gc.maxOutputTokens ?? gc.max_output_tokens);
+  delete gc.max_output_tokens;
+  gc.maxOutputTokens = Number.isFinite(requested) && requested > 0 ? Math.min(requested, MAX_OUTPUT_TOKENS) : MAX_OUTPUT_TOKENS;
+  delete gc.candidate_count;
+  gc.candidateCount = 1;
+  delete gc.thinking_config;
+  gc.thinkingConfig = { thinkingBudget: 0 };
+  b.generationConfig = gc;
+  return JSON.stringify(b);
+}
+
 function asProxiedBodyText(body) {
   if (body === undefined || body === null || typeof body === 'string') return body;
   return JSON.stringify(body);
@@ -351,11 +433,6 @@ function getRequestHeaders(accessToken) {
 // --- Proxy Endpoint ---
 app.post('/api-proxy', async (req, res) => {
 
-  // Check for the custom header added by the shim
-  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
-    return res.status(403).send('Forbidden: Request must originate from the Vertex App shim.');
-  }
-
   const { originalUrl, headers, body } = req.body;
   if (!originalUrl) {
     return res.status(400).send('Bad Request: originalUrl is required.');
@@ -375,11 +452,23 @@ app.post('/api-proxy', async (req, res) => {
 
   const extractedParams = req.extractedParams;
 
+  if (!ALLOWED_MODELS.has(extractedParams['model']) || !ALLOWED_API_VERSIONS.has(extractedParams['version'])) {
+    console.error('[Node Proxy] Model or API version not allowed');
+    return res.status(403).json({ error: 'Model not allowed.' });
+  }
+
   const proxiedBodyText = asProxiedBodyText(body);
   const bodyVerdict = validateProxiedRequestBody(proxiedBodyText, apiClient.bodyPolicy);
   if (!bodyVerdict.allowed) {
     console.error(`[Node Proxy] Rejected request body: ${bodyVerdict.reason}`);
     return res.status(400).json({ error: `Request body not allowed: ${bodyVerdict.reason}` });
+  }
+
+  let finalBodyText;
+  try {
+    finalBodyText = hardenGenerateContentBody(proxiedBodyText);
+  } catch (e) {
+    return res.status(400).json({ error: 'Request body not allowed: invalid JSON' });
   }
 
   if (apiClient.getLinkedResourceName) {
@@ -425,7 +514,7 @@ app.post('/api-proxy', async (req, res) => {
     const apiFetchOptions = {
       method: 'POST',
       headers: {...sanitizeForwardedHeaders(headers), ...apiHeaders},
-      body: body ? body : undefined,
+      body: finalBodyText ? finalBodyText : undefined,
     };
 
     // 5. Make the call to the API
@@ -513,156 +602,6 @@ if (fs.existsSync(path.join(FRONTEND_DIST, 'index.html'))) {
   app.get('/{*splat}', (req, res) => res.sendFile(path.join(FRONTEND_DIST, 'index.html')));
 }
 
-const server = app.listen(PORT, API_BACKEND_HOST, () => {
+app.listen(PORT, API_BACKEND_HOST, () => {
   console.log(`Vertex AI Backend listening at http://localhost:${PORT}`);
 });
-
-
-const wss = new WebSocketServer({ noServer: true });
-
-server.on('upgrade', async (request, socket, head) => {
-  const url = new URL(request.url, `http://${request.headers.host}`);
-
-  if (url.pathname === '/ws-proxy') {
-    
-    let targetUrl = url.searchParams.get('target');
-    if (!targetUrl) {
-      console.log('[Node Proxy] Missing target URL');
-      socket.destroy();
-      return;
-    }
-
-    if (targetUrl === 'wss://aiplatform.googleapis.com//ws/google.cloud.aiplatform.v1beta1.LlmBidiService/BidiGenerateContent') {
-      const location = GOOGLE_CLOUD_LOCATION === 'global' ? 'us-central1' : GOOGLE_CLOUD_LOCATION;
-      targetUrl = `wss://${location}-aiplatform.googleapis.com//ws/google.cloud.aiplatform.v1beta1.LlmBidiService/BidiGenerateContent`;
-    } else {
-      console.log('[Node Proxy] Invalid target URL');
-      socket.destroy();
-      return;
-    }
-
-    let accessToken;
-
-    try {
-      accessToken = await getAccessToken();
-      if (!accessToken) throw new Error('No token');
-    } catch (err) {
-      console.log('[Node Proxy] Authentication failed');
-      socket.destroy();
-      return;
-    }
-
-    console.log(`[Node Proxy] Initiating upstream connection to: ${targetUrl}`);
-
-    let upstreamWs;
-
-    try {
-      upstreamWs = new WebSocket(targetUrl, {
-        headers: {
-          ...getRequestHeaders(accessToken),
-          'x-goog-api-client': STUDIO_CLIENT_TAG,
-        }
-      });
-    } catch (e) {
-      console.error('[Node Proxy] Invalid Upstream URL');
-      socket.destroy();
-      return;
-    }
-
-    const initialErrorHandler = (error) => {
-      console.error('[Node Proxy] Upstream connection failed:', error);
-      upstreamWs.removeEventListener('open', onUpstreamOpen);
-
-      if (socket.writable) {
-        socket.write('HTTP/1.1 502 Bad Gateway\r\n\r\n');
-        socket.destroy();
-      }
-    };
-
-    upstreamWs.once('error', initialErrorHandler);
-
-    // 5. Handle Successful Upstream Connection
-    const onUpstreamOpen = () => {
-      // Remove the "bootstrapping" error handler
-      upstreamWs.removeListener('error', initialErrorHandler);
-
-      // Perform the HTTP -> WebSocket upgrade for the Client
-      wss.handleUpgrade(request, socket, head, (ws) => {
-
-        upstreamWs.on('message', (data, isBinary) => {
-          const logMsg = isBinary ? '<Binary Data>' : data.toString();
-          console.log(`[Upstream -> Client] [${new Date().toISOString()}]: ${logMsg}`);
-
-          if (ws.readyState === WebSocket.OPEN) {
-            if (data === undefined || data === null) {
-              console.warn('[Node Proxy] Attempted to send undefined/null data to client');
-              return;
-            }
-            ws.send(data, { binary: isBinary });
-          }
-        });
-
-        ws.on('message', (data, isBinary) => {
-          const logMsg = isBinary ? '<Binary Data>' : data.toString();
-
-          const messageVerdict = validateProxiedRequestBody(data.toString(), WEB_SOCKET_BODY_POLICY);
-          if (!messageVerdict.allowed) {
-            console.error('[Node Proxy] Rejected message from client:', messageVerdict.reason);
-            ws.close(1008, 'Message not allowed');
-            return;
-          }
-
-          let dataJson = {};
-          try {
-            dataJson = JSON.parse(data.toString());
-          } catch (error) {
-            console.error('[Node Proxy] Failed to parse message from client:', error);
-            ws.close(1011, 'Failed to parse message');
-          }
-
-          if (dataJson['setup']) {
-            dataJson['setup']['model'] = `projects/${GOOGLE_CLOUD_PROJECT}/locations/${GOOGLE_CLOUD_LOCATION}/${dataJson['setup']['model']}`;
-          }
-
-          if (upstreamWs.readyState === WebSocket.OPEN) {
-            upstreamWs.send(JSON.stringify(dataJson), { binary: false });
-          }
-        });
-
-        upstreamWs.on('error', (error) => {
-          console.error('[Node Proxy] Upstream error:', error);
-          ws.close(1011, error.message);
-        });
-
-        upstreamWs.on('close', (code, reason) => {
-          console.log(`[Node Proxy] Upstream closed: ${code} ${reason}`);
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.close(code, reason);
-          }
-        });
-
-        ws.on('error', (error) => {
-          console.error('[Node Proxy] Client error:', error);
-          upstreamWs.close(1011, error.message);
-        });
-
-        ws.on('close', (code, reason) => {
-          console.log(`[Node Proxy] Client closed: ${code} ${reason}`);
-          if (upstreamWs.readyState === WebSocket.OPEN) {
-            upstreamWs.close(1000, reason);
-          }
-        });
-
-        wss.emit('connection', ws, request);
-      });
-    };
-
-    upstreamWs.once('open', onUpstreamOpen);
-
-  } else {
-    // Path did not match
-    socket.destroy();
-  }
-});
-
-

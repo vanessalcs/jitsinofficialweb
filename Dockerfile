@@ -6,10 +6,9 @@ COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 RUN npm ci
 COPY frontend frontend
-# Must match the PROXY_HEADER value set on the Cloud Run service.
-# It is embedded in the public JS bundle, so it only deters casual misuse; it is not a real secret.
-ARG VITE_APP_PROXY_HEADER
-ENV VITE_APP_PROXY_HEADER=$VITE_APP_PROXY_HEADER
+# Public reCAPTCHA Enterprise site key for Firebase App Check (not a secret).
+ARG VITE_RECAPTCHA_SITE_KEY
+ENV VITE_RECAPTCHA_SITE_KEY=$VITE_RECAPTCHA_SITE_KEY
 RUN npm run build --prefix frontend
 
 # ---- runtime: Express serves API proxy + built frontend ----
@@ -23,5 +22,5 @@ RUN npm ci --omit=dev --workspace backend --include-workspace-root=false
 COPY backend backend
 COPY --from=build /app/frontend/dist frontend/dist
 USER node
-# Cloud Run sets PORT. GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, PROXY_HEADER come from service env/Secret Manager.
+# Cloud Run sets PORT. GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION come from service env vars.
 CMD ["node", "backend/server.js"]

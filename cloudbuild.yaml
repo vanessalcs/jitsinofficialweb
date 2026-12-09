@@ -5,16 +5,16 @@ substitutions:
   _REGION: asia-southeast1
   _SERVICE: jitsin-web
   _VERTEX_LOCATION: global
+  # Public site key (not a secret) of the reCAPTCHA Enterprise key registered in Firebase App Check.
+  _RECAPTCHA_SITE_KEY: 6LfGH0MuAAAAAMWCk7GoeAzQX-LMzInXi7i5cxeH
+  # off | monitor | enforce  (start with monitor; switch to enforce after checking the logs)
+  _APP_CHECK_MODE: monitor
   _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}
 
 steps:
   - id: build
     name: gcr.io/cloud-builders/docker
-    entrypoint: bash
-    secretEnv: ['PROXY_HEADER']
-    args:
-      - -c
-      - docker build -t ${_IMAGE}:${BUILD_ID} --build-arg VITE_APP_PROXY_HEADER=$$PROXY_HEADER .
+    args: ['build', '--build-arg', 'VITE_RECAPTCHA_SITE_KEY=${_RECAPTCHA_SITE_KEY}', '-t', '${_IMAGE}:${BUILD_ID}', '.']
 
   - id: push
     name: gcr.io/cloud-builders/docker
@@ -29,19 +29,19 @@ steps:
       - ${_SERVICE}
       - --image=${_IMAGE}:${BUILD_ID}
       - --region=${_REGION}
-      - --allow-unauthenticated
+      - --allow-unauthenticated          # public website: no sign-in for visitors
       - --service-account=jitsin-web@${PROJECT_ID}.iam.gserviceaccount.com
-      - --set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_VERTEX_LOCATION}
-      - --set-secrets=PROXY_HEADER=proxy-header:latest
+      - --set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_VERTEX_LOCATION},APP_CHECK_MODE=${_APP_CHECK_MODE}
+      # Cost / abuse controls
+      - --max-instances=3                # hard cap on scale-out (raise later if traffic needs it)
+      - --min-instances=0
+      - --concurrency=40                 # requests handled in parallel per instance
+      - --cpu=1
+      - --memory=512Mi
+      - --timeout=60
 
 images:
   - ${_IMAGE}:${BUILD_ID}
-
-# The proxy header is read from Secret Manager, so it never appears in the config or build logs.
-availableSecrets:
-  secretManager:
-    - versionName: projects/${PROJECT_ID}/secrets/proxy-header/versions/latest
-      env: PROXY_HEADER
 
 options:
   logging: CLOUD_LOGGING_ONLY

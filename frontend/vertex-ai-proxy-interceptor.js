@@ -107,13 +107,14 @@
       };
 
       try {
+        // Attach a Firebase App Check token (if available) so the backend can verify the caller is our website.
+        const appCheckToken = window.__getAppCheckToken ? await window.__getAppCheckToken() : undefined;
         // Make a fetch request to the local Node JS proxy endpoint.
         const proxyFetchOptions = {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            // Add a random header to identify these proxied requests on the Node.js backend.
-            'X-App-Proxy': import.meta.env.VITE_APP_PROXY_HEADER || '',
+            ...(appCheckToken ? { 'X-Firebase-AppCheck': appCheckToken } : {}),
           },
           body: JSON.stringify(requestDetails),
         };

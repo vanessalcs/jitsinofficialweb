@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { 
   getFirestore, 
   collection, 
@@ -19,6 +20,34 @@ import firebaseConfig from '../firebase/config.json';
 
 // 初始化单例
 export const app = initializeApp(firebaseConfig.webAppConfig);
+
+// Firebase App Check (invisible reCAPTCHA Enterprise, no visitor sign-in or interaction).
+// Proves to Firestore and to our /api-proxy backend that requests come from a real browser on this site.
+// The site key is public; it is injected at build time from VITE_RECAPTCHA_SITE_KEY.
+const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+let appCheck: ReturnType<typeof initializeAppCheck> | null = null;
+if (RECAPTCHA_SITE_KEY) {
+  try {
+    if (import.meta.env.DEV) {
+      // Local development: prints a debug token in the browser console; register it in Firebase console > App Check.
+      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+    // Let the AI proxy shim (plain JS, loaded separately) fetch a token for each request.
+    (window as any).__getAppCheckToken = async () => {
+      try {
+        return (await getToken(appCheck!, false)).token;
+      } catch {
+        return undefined; // never block the page if App Check is unavailable
+      }
+    };
+  } catch (err) {
+    console.warn('App Check init warning:', err);
+  }
+}
 export const db = getFirestore(app, firebaseConfig.databaseId);
 export const auth = getAuth(app);
 

@@ -2,18 +2,40 @@
 
 Replace `YOUR_PROJECT_ID` with your Google Cloud project ID. Region examples use `asia-southeast1` (Singapore).
 
+This is a **public website**: visitors never sign in. The AI chat is protected by server-side limits (below), not by a secret in the browser.
+
 ## Local preview
 ```
 npm install
-# backend/.env.local  (copy from backend/.env.example and fill in)
-# frontend/.env.local (VITE_APP_PROXY_HEADER must equal backend PROXY_HEADER)
+# backend/.env.local: copy backend/.env.example and fill in GOOGLE_CLOUD_PROJECT / GOOGLE_CLOUD_LOCATION
 gcloud auth application-default login   # needed only for the AI chat
 npm run dev                              # frontend :5173, backend :5000
 ```
 
+## How the AI endpoint is protected (backend/server.js)
+| Control | Value | Where to change |
+|---|---|---|
+| Allowed model | `gemini-2.5-flash` only (other models are rejected with 403) | `ALLOWED_MODELS` |
+| Max output tokens per reply | 1024 (forced server-side, whatever the browser asks) | `MAX_OUTPUT_TOKENS` |
+| Tools (Google Search, code execution) | stripped from every request | `hardenGenerateContentBody` |
+| Extended "thinking" | disabled (cheaper, predictable cost) | `hardenGenerateContentBody` |
+| Max request body | 32 KB | `MAX_REQUEST_BODY` |
+| Per-IP rate limit | 20 requests / 15 min | `RATE_LIMIT_PER_IP` |
+| Global rate limit | 60 requests / 15 min **per Cloud Run instance** (max 3 instances, so at most ~180) | `RATE_LIMIT_GLOBAL` |
+| Same-origin check | `Origin` must match the site's own host (blocks other websites from using your API) | `sameOriginOnly` / env `ALLOWED_ORIGINS` |
+| WebSocket / Live API (`/ws-proxy`) | removed | - |
+| Cloud Run scale cap | `--max-instances=3` | `cloudbuild.yaml` |
+
+Notes:
+- The **Origin check is not authentication**: a script can forge it. The real protections are the limits above, Vertex AI quotas, the Cloud Run instance cap and the budget alert.
+- Rate limits are counted in memory per instance and reset when an instance restarts. They are a brake, not an exact meter.
+- The old `PROXY_HEADER` / `proxy-header` secret is **no longer used**. Do not create it.
+- If you later put a load balancer in front of Cloud Run, change `app.set('trust proxy', 1)` to `2` or all visitors will look like one IP.
+- If the chat shows the "temporarily unavailable" message with the school phone number, a limit was hit; this is intended.
+
 ## 1. Firebase
 1. console.firebase.google.com -> Add project (choose your existing Google Cloud project).
-2. Build -> Authentication -> Sign-in method -> enable **Anonymous**.
+2. Build -> Authentication -> Sign-in method -> enable **Anonymous** (the site signs visitors in silently in the background; they never see a login).
 3. Build -> Firestore Database -> Create database (production mode, region `asia-southeast1`). Note the database ID if it is not `(default)`.
 4. Project settings -> Your apps -> Add Web app. Put the config values into `frontend/firebase/config.json` (same structure: `webAppConfig` + `databaseId`).
 5. Deploy the security rules:
@@ -30,28 +52,23 @@ npm run dev                              # frontend :5173, backend :5000
 ```
 gcloud auth login
 gcloud config set project YOUR_PROJECT_ID
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com secretmanager.googleapis.com
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com
 
 gcloud artifacts repositories create cloud-run-source-deploy --repository-format=docker --location=asia-southeast1
 
 gcloud iam service-accounts create jitsin-web
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
   --member="serviceAccount:jitsin-web@YOUR_PROJECT_ID.iam.gserviceaccount.com" --role="roles/aiplatform.user"
-
-# proxy header = same value as PROXY_HEADER in backend/.env.local
-printf '%s' 'YOUR_PROXY_HEADER_VALUE' | gcloud secrets create proxy-header --data-file=-
-gcloud secrets add-iam-policy-binding proxy-header \
-  --member="serviceAccount:jitsin-web@YOUR_PROJECT_ID.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
 ```
+(No Secret Manager API, secret or secret IAM bindings are needed any more.)
 
-Give the **Cloud Build service account** permission to deploy (find it with `gcloud projects describe YOUR_PROJECT_ID --format="value(projectNumber)"`; it is `PROJECT_NUMBER-compute@developer.gserviceaccount.com` unless you configured another):
+Give the **Cloud Build service account** permission to deploy (find the number with `gcloud projects describe YOUR_PROJECT_ID --format="value(projectNumber)"`; it is `PROJECT_NUMBER-compute@developer.gserviceaccount.com` unless you configured another):
 ```
 SA=serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member=$SA --role=roles/run.admin
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member=$SA --role=roles/artifactregistry.writer
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID --member=$SA --role=roles/logging.logWriter
 gcloud iam service-accounts add-iam-policy-binding jitsin-web@YOUR_PROJECT_ID.iam.gserviceaccount.com --member=$SA --role=roles/iam.serviceAccountUser
-gcloud secrets add-iam-policy-binding proxy-header --member=$SA --role=roles/secretmanager.secretAccessor
 ```
 
 ## 3. Build and deploy (every release)
@@ -60,6 +77,13 @@ gcloud builds submit --config cloudbuild.yaml
 ```
 Prints the `https://jitsin-web-xxxxx.a.run.app` URL. Use `--substitutions=_VERTEX_LOCATION=...` to change the Vertex AI location.
 
+Cloud Run settings applied by `cloudbuild.yaml`:
+- `--max-instances=3`: hard cap on scale-out. Raise it only if you see real traffic needing it.
+- `--min-instances=0`: no cost when idle (first visit after idle takes a couple of seconds longer).
+- `--concurrency=40`: each instance handles up to 40 requests at once. The chat mostly waits on Vertex AI, which Node handles well; 40 x 3 instances = 120 simultaneous requests, far above what a school site needs. Lower values spread load over more instances; higher values use fewer instances. 40 is a safe middle (the Cloud Run default is 80).
+- `--cpu=1 --memory=512Mi --timeout=60`: small footprint, replies must finish within 60 s.
+- `--allow-unauthenticated`: required so the public can open the site without signing in.
+
 ## 4. Custom domain (IT manages DNS)
 1. Search Console (search.google.com/search-console) -> add the domain property `jitsin-ind.edu.my`; ask IT to add the TXT record it shows (or add your Google account as owner if already verified).
 2. Create the mapping:
@@ -67,10 +91,56 @@ Prints the `https://jitsin-web-xxxxx.a.run.app` URL. Use `--substitutions=_VERTE
    gcloud beta run domain-mappings create --service jitsin-web --domain portal.jitsin-ind.edu.my --region asia-southeast1
    ```
 3. Ask IT to add the records it prints (normally `portal` CNAME `ghs.googlehosted.com`). HTTPS is issued automatically (minutes to ~1 hour).
-4. Add the domain to Firebase authorized domains and the API key referrers.
+4. Add the domain to Firebase authorized domains and the API key referrers. The same-origin check accepts the custom domain automatically.
 
-Domain mappings are a preview feature and are not available in every region; the fallback is a global external load balancer.
+Domain mappings are a preview feature and are not available in every region; the fallback is a global external load balancer (then set `trust proxy` to 2).
+
+## 5. Budget alerts (do this before going live)
+A budget **sends alerts; it does not stop spending**. Create it in the Cloud Console:
+1. Console -> **Billing** -> choose the billing account linked to the project. (You need the Billing Account Administrator or Billing Account Costs Manager role; ask whoever owns the billing account if the menu is missing.)
+2. Left menu -> **Budgets & alerts** -> **Create budget**.
+3. Name: `jitsin-web monthly`. Scope: Projects -> select only this project; Services -> All services.
+4. Amount: **Specified amount**, e.g. **USD 20** (choose a figure the school is comfortable losing in a bad month).
+5. Alert thresholds: add **50%, 90%, 100%** of *Actual* spend, plus **100% of Forecasted** spend.
+6. Notifications: tick **Email alerts to billing admins and users**, and **Link Monitoring email notification channels** to add extra addresses (IT + you).
+7. Save. Test by temporarily setting a tiny budget (e.g. USD 1) if you want to see an alert arrive.
+
+Equivalent CLI (needs `gcloud services enable billingbudgets.googleapis.com`):
+```
+gcloud billing budgets create --billing-account=BILLING_ACCOUNT_ID --display-name="jitsin-web monthly" \
+  --filter-projects=projects/YOUR_PROJECT_NUMBER --budget-amount=20USD \
+  --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
+  --threshold-rule=percent=1.0,basis=forecasted-spend
+```
+Optional hard stop: Google documents "Disable billing usage with notifications" (budget -> Pub/Sub -> Cloud Function that unlinks billing). It takes the **whole site offline** when triggered, so only set it up if the school prefers an outage over an unexpected bill.
+
+## 6. Vertex AI quota limits (a second safety net)
+Quotas cap how many Gemini calls the project can make even if something bypasses the app's limits.
+1. Console -> **IAM & Admin** -> **Quotas & System limits**.
+2. In the filter, choose **Service: Vertex AI API** and search for `gemini-2.5-flash`.
+3. Find the **"Generate content requests per minute"** quota for the base model `gemini-2.5-flash` (the row for the location you use; for `GOOGLE_CLOUD_LOCATION=global` choose the `global` dimension). If you also see **input/output tokens per minute** quotas for the model, handle them the same way. Exact names change between releases; the filter text `generate content` / `tokens per minute` finds them.
+4. Tick the row -> **Edit quota** (or the three-dot menu -> Edit quota) -> enter a **lower** value than the default. Suggested start: **30 requests per minute** (the app itself can never exceed roughly 12/min: 180 per 15 min across 3 instances) and a tokens-per-minute limit of about **100,000**. Submit.
+5. Reducing a quota normally applies immediately and needs no approval. You can raise it again later if the site grows.
+6. Check it worked: Quotas page -> the row shows your new limit; **Monitoring -> Metrics Explorer** (`serviceruntime.googleapis.com/quota/rate/net_usage`) shows usage against it.
+
+Also useful: Console -> **APIs & Services -> Enabled APIs -> Vertex AI API -> Quotas** shows the same limits per metric.
+
+## 7. Firebase App Check (invisible reCAPTCHA Enterprise, no visitor sign-in)
+The browser silently obtains a token (reCAPTCHA Enterprise, score-based, no checkbox) and sends it to Firestore and to `/api-proxy`. The backend verifies it with `firebase-admin`.
+
+- Site key: `VITE_RECAPTCHA_SITE_KEY` (public, not a secret). Local: `frontend/.env.local`. Production: `_RECAPTCHA_SITE_KEY` in `cloudbuild.yaml`.
+- Backend mode: env `APP_CHECK_MODE` = `off` (default, local dev) | `monitor` | `enforce`. `cloudbuild.yaml` deploys with `monitor` (`_APP_CHECK_MODE`).
+  - `monitor`: invalid/missing tokens are logged as `[AppCheck] ...` but nobody is blocked.
+  - `enforce`: requests without a valid token get 403. Visitors whose browser blocks reCAPTCHA (some ad blockers) then see the chat's fallback message with the school phone number.
+  - If Google's verification service itself is unreachable, requests are allowed (the chat is not taken down by an outage).
+- Required setup (already done by you): reCAPTCHA Enterprise key with your domains, registered in Firebase console -> App Check -> your web app.
+- Rollout:
+  1. Deploy with `monitor`. Open the site, use the chat, then check Cloud Run logs for `[AppCheck]` lines and Firebase console -> App Check -> **APIs / Metrics** (verified vs unverified requests).
+  2. When real visitors show as verified and `[AppCheck]` warnings are only from bots/tests, switch: `gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_CHECK_MODE=enforce`.
+  3. Optionally turn on enforcement for **Cloud Firestore** in Firebase console -> App Check -> APIs (do it after step 1 shows verified traffic; this protects the wishes wall and job applications from scripted spam).
+- Local development with App Check: set `VITE_RECAPTCHA_SITE_KEY` in `frontend/.env.local`, open the site, copy the **debug token** printed in the browser console, and add it in Firebase console -> App Check -> your app -> Manage debug tokens. Without it, local tokens are simply not issued (the site still works; the backend runs with `APP_CHECK_MODE=off`).
+- Add every production domain (Cloud Run URL and custom domain) to the reCAPTCHA key's domain list, or tokens will fail there. See the maintainer's notes before enabling.
 
 ## Notes
-- `VITE_APP_PROXY_HEADER` ends up in the public JS bundle; it only deters casual misuse of `/api-proxy`. The rate limiter and request validation in `backend/server.js` are the real protection. Do not remove them.
 - Never commit `.env*` files (except `*.example`); `.gitignore` blocks them.
+- Review Cloud Run logs (Console -> Cloud Run -> jitsin-web -> Logs) for 429 (rate limit) and 403 (origin / model) responses; a sudden spike means someone is probing the endpoint.
