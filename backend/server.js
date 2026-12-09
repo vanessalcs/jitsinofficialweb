@@ -10,6 +10,9 @@ import { GoogleAuth } from 'google-auth-library';
 import fetch from 'node-fetch';
 import rateLimit from 'express-rate-limit';
 import { WebSocketServer, WebSocket } from 'ws';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
 app.use(express.json({limit: process?.env?.API_PAYLOAD_MAX_SIZE || "7mb"}));
@@ -501,6 +504,14 @@ app.post('/api-proxy', async (req, res) => {
     res.status(500).json({ error: error });
   }
 });
+
+// Production: serve the built frontend (frontend/dist) from the same origin as /api-proxy.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_DIST = process?.env?.FRONTEND_DIST || path.resolve(__dirname, '../frontend/dist');
+if (fs.existsSync(path.join(FRONTEND_DIST, 'index.html'))) {
+  app.use(express.static(FRONTEND_DIST));
+  app.get('/{*splat}', (req, res) => res.sendFile(path.join(FRONTEND_DIST, 'index.html')));
+}
 
 const server = app.listen(PORT, API_BACKEND_HOST, () => {
   console.log(`Vertex AI Backend listening at http://localhost:${PORT}`);

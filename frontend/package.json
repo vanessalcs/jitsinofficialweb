@@ -9,17 +9,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "react": "latest",
-    "react-dom": "latest",
-    "@google/genai": "latest",
-    "lucide-react": "latest",
-    "framer-motion": "latest",
-    "firebase": "latest"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@google/genai": "^3.8.0",
+    "lucide-react": "^1.89.0",
+    "framer-motion": "^15.0.2",
+    "firebase": "^13.4.0"
   },
   "devDependencies": {
-    "@types/node": "latest",
-    "@vitejs/plugin-react": "latest",
-    "typescript": "latest",
-    "vite": "latest"
+    "@types/node": "^25.9.12",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   }
 }

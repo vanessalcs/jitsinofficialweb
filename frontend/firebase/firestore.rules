@@ -8,16 +8,18 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && resource.data.authorId == request.auth.uid;
     }
 
-    // 教职员应聘简历投递：求职者本人可提交与读取自己投递的申请
+    // 教职员应聘简历投递：含个人联系资料，仅投递人本人可读写（不再开放 isPublic 公开读取）
     match /job_applications/{applicationId} {
-      allow read: if request.auth != null && (resource.data.applicantUid == request.auth.uid || resource.data.isPublic == true);
+      allow read: if request.auth != null && resource.data.applicantUid == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.applicantUid == request.auth.uid;
       allow update, delete: if request.auth != null && resource.data.applicantUid == request.auth.uid;
     }
 
-    // 单点登录与系统审计日志
+    // 单点登录与系统审计日志：仅允许写入本人记录，客户端不可读取（管理员请用 Firebase Console / Admin SDK）
     match /portal_access_logs/{logId} {
-      allow read, create: if request.auth != null;
+      allow read: if false;
+      allow create: if request.auth != null && request.resource.data.userUid == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }

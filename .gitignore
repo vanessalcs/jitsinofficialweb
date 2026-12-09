@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+
+# build output & caches
+dist/
+build/
+.vite/
+.cache/
+*.tsbuildinfo
+coverage/
+
+# environment files & secrets (use *.env.example for templates)
+.env
+.env.*
+*.env.local
+!.env.example
+!*.env.example
+*.pem
+*.key
+service-account*.json
+*-credentials.json
+
+# logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
