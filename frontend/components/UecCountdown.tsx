@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { UEC_COUNTDOWNS } from '../constants';
 import { CountdownConfig } from '../types';
-import { subscribeToUecWishes, postUecWish, UecWish } from '../services/firebaseService';
 import { 
   Clock, 
   Calendar, 
@@ -12,10 +11,7 @@ import {
   Sparkles, 
   Layers, 
   ArrowRight,
-  BookOpen,
-  MessageSquareHeart,
-  Send,
-  Heart
+  BookOpen
 } from 'lucide-react';
 
 interface TimeLeft {
@@ -48,14 +44,6 @@ export const UecCountdown: React.FC = () => {
 
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(currentExam.targetDate));
 
-  // 统考打气祝福留言状态
-  const [wishes, setWishes] = useState<UecWish[]>([]);
-  const [showWishModal, setShowWishModal] = useState(false);
-  const [wishAuthor, setWishAuthor] = useState('');
-  const [wishIdentity, setWishIdentity] = useState<UecWish['identity']>('日新校友');
-  const [wishContent, setWishContent] = useState('');
-  const [isPostingWish, setIsPostingWish] = useState(false);
-
   useEffect(() => {
     setTimeLeft(calculateTimeLeft(currentExam.targetDate));
     const timer = setInterval(() => {
@@ -63,31 +51,6 @@ export const UecCountdown: React.FC = () => {
     }, 1000);
     return () => clearInterval(timer);
   }, [currentExam.targetDate]);
-
-  // 实时订阅 Firebase Firestore 祝福留言
-  useEffect(() => {
-    const unsubscribe = subscribeToUecWishes((items) => {
-      setWishes(items);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handlePostWish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!wishAuthor.trim() || !wishContent.trim() || isPostingWish) return;
-
-    setIsPostingWish(true);
-    try {
-      await postUecWish(wishAuthor, wishIdentity, wishContent, currentExam.shortName);
-      setWishContent('');
-      setShowWishModal(false);
-    } catch (err) {
-      console.error('Failed to post wish:', err);
-      alert('发布打气留言稍有延迟，已保存至本地。');
-    } finally {
-      setIsPostingWish(false);
-    }
-  };
 
   return (
     <section id="countdown" className="py-14 bg-gradient-to-b from-stone-900 via-jitsin-deepred/95 to-stone-900 text-white relative">
@@ -243,47 +206,6 @@ export const UecCountdown: React.FC = () => {
             </div>
           </div>
 
-          {/* Firestore Powered Live Wishes Wall for 2027 UEC */}
-          <div className="mt-8 pt-6 border-t border-stone-800">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <MessageSquareHeart className="w-4 h-4 text-rose-400" />
-                <h4 className="text-sm font-bold text-amber-200 font-serif">
-                  2027 统考考生在线打气祝福墙 (实时云端互勉)
-                </h4>
-              </div>
-              <button
-                onClick={() => setShowWishModal(true)}
-                className="px-3 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95"
-              >
-                <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
-                <span>为考生打气送祝福</span>
-              </button>
-            </div>
-
-            {wishes.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-stone-900/60 border border-stone-800 text-center text-xs text-stone-400">
-                目前还没有祝福留言，欢迎成为第一个为 2027 统考日新健儿送上祝福的人！
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1 no-scrollbar">
-                {wishes.map((w) => (
-                  <div key={w.id} className="p-3 rounded-xl bg-stone-900/80 border border-stone-800/90 text-xs flex flex-col justify-between">
-                    <p className="text-stone-200 leading-relaxed mb-2">
-                      “{w.content}”
-                    </p>
-                    <div className="flex items-center justify-between text-[10px] text-stone-400 border-t border-stone-800/60 pt-1.5">
-                      <span className="font-semibold text-amber-300">
-                        {w.authorName} <span className="text-stone-500 font-normal">({w.identity})</span>
-                      </span>
-                      <span>{w.createdAt}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Quote & Tips */}
           <div className="mt-6 pt-4 border-t border-stone-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
             <div className="flex items-center gap-2 italic text-amber-200/90">
@@ -297,86 +219,6 @@ export const UecCountdown: React.FC = () => {
 
         </div>
       </div>
-
-      {/* Post Wish Modal */}
-      {showWishModal && (
-        <div className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-stone-900 text-white rounded-3xl max-w-md w-full p-6 border border-stone-700 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-base font-bold font-serif text-amber-200 flex items-center gap-2">
-                <Heart className="w-4 h-4 text-rose-400 fill-rose-400" />
-                <span>发布统考打气祝福</span>
-              </h3>
-              <button
-                onClick={() => setShowWishModal(false)}
-                className="text-stone-400 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handlePostWish} className="space-y-3.5">
-              <div>
-                <label className="block text-xs text-stone-300 mb-1">您的称谓/姓名 *</label>
-                <input
-                  type="text"
-                  required
-                  value={wishAuthor}
-                  onChange={(e) => setWishAuthor(e.target.value)}
-                  placeholder="例如: 林学长 / 高二文商一林同学"
-                  className="w-full px-3 py-2 rounded-xl bg-stone-800 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-stone-300 mb-1">您的身份 *</label>
-                <select
-                  value={wishIdentity}
-                  onChange={(e) => setWishIdentity(e.target.value as UecWish['identity'])}
-                  className="w-full px-3 py-2 rounded-xl bg-stone-800 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400"
-                >
-                  <option value="日新校友">日新校友</option>
-                  <option value="高三应届生">高三应届生 (S.M.3)</option>
-                  <option value="初三考生">初三考生 (J.M.3)</option>
-                  <option value="在校学弟妹">在校学弟妹</option>
-                  <option value="学生家长">学生家长</option>
-                  <option value="任课教师">任课教师</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs text-stone-300 mb-1">打气寄语 / 奋斗宣言 *</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={wishContent}
-                  onChange={(e) => setWishContent(e.target.value)}
-                  placeholder="例如: 乾坤未定，你我皆是黑马！2027 统考高三理一全员摘红，日新必胜！"
-                  className="w-full px-3 py-2 rounded-xl bg-stone-800 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowWishModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs text-stone-400 hover:text-white"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPostingWish}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs shadow disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{isPostingWish ? '提交中...' : '同步至祝福墙'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
     </section>
   );

@@ -1,17 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { INITIAL_NEWS } from '../constants';
 import { NewsItem } from '../types';
+import { subscribeToNews } from '../services/firebaseService';
+import { SchoolLogo } from './SchoolLogo';
 import { Newspaper, Calendar, ArrowRight, Tag, X, Share2, BookmarkCheck } from 'lucide-react';
 
 export const NewsSection: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('全部');
   const [activeNews, setActiveNews] = useState<NewsItem | null>(null);
 
+  // 新闻由管理后台维护；后台尚未接管时，沿用网站内置的新闻。
+  const [allNews, setAllNews] = useState<NewsItem[]>(INITIAL_NEWS);
+  useEffect(() => {
+    const unsubscribe = subscribeToNews((items) => setAllNews(items === null ? INITIAL_NEWS : items));
+    return unsubscribe;
+  }, []);
+
   const categories = ['全部', '学术成就', '校务公告', '学生活动', '文娱体育', '外界交流'];
 
   const filteredNews = selectedCategory === '全部'
-    ? INITIAL_NEWS
-    : INITIAL_NEWS.filter(n => n.category === selectedCategory);
+    ? allNews
+    : allNews.filter(n => n.category === selectedCategory);
 
   return (
     <section id="news" className="py-16 bg-white">
@@ -50,6 +59,12 @@ export const NewsSection: React.FC = () => {
           </div>
         </div>
 
+        {filteredNews.length === 0 && (
+          <div className="text-center text-sm text-stone-500 py-12 bg-stone-50 rounded-2xl border border-stone-200">
+            暂无相关新闻，敬请期待。
+          </div>
+        )}
+
         {/* News Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredNews.map((news) => (
@@ -59,12 +74,18 @@ export const NewsSection: React.FC = () => {
               className="group bg-stone-50 rounded-2xl overflow-hidden border border-stone-200/80 hover:shadow-xl hover:border-amber-300 transition-all duration-300 flex flex-col cursor-pointer"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-stone-200">
-                <img
-                  src={news.image}
-                  alt={news.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
+                {news.image ? (
+                  <img
+                    src={news.image}
+                    alt={news.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-100 to-stone-300">
+                    <SchoolLogo size="xl" className="opacity-70" />
+                  </div>
+                )}
                 <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-jitsin-red text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                   <Tag className="w-3 h-3 text-amber-500" />
                   {news.category}
@@ -104,11 +125,17 @@ export const NewsSection: React.FC = () => {
           <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200 border border-stone-100">
               <div className="relative aspect-video w-full overflow-hidden bg-stone-900">
-                <img
-                  src={activeNews.image}
-                  alt={activeNews.title}
-                  className="w-full h-full object-cover"
-                />
+                {activeNews.image ? (
+                  <img
+                    src={activeNews.image}
+                    alt={activeNews.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-700 to-stone-900">
+                    <SchoolLogo size="xl" />
+                  </div>
+                )}
                 <button
                   onClick={() => setActiveNews(null)}
                   className="absolute top-4 right-4 p-2 rounded-full bg-black/60 text-white hover:bg-black transition-colors"
@@ -138,7 +165,7 @@ export const NewsSection: React.FC = () => {
                   <p className="font-semibold text-stone-800 bg-stone-50 p-4 rounded-xl border-l-4 border-jitsin-red">
                     {activeNews.summary}
                   </p>
-                  <p>{activeNews.content}</p>
+                  <p className="whitespace-pre-line">{activeNews.content}</p>
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-stone-200 flex items-center justify-between">

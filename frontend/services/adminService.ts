@@ -18,8 +18,9 @@ import {
   serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
-import { ref as storageRef, getDownloadURL, deleteObject } from 'firebase/storage';
-import { auth, db, storage, ApplicationDocument, PublicVacancy } from './firebaseService';
+import { ref as storageRef, getDownloadURL, deleteObject, uploadBytes } from 'firebase/storage';
+import { auth, db, storage, ApplicationDocument, PublicVacancy, toNewsItem } from './firebaseService';
+import type { NewsItem } from '../types';
 
 export const ADMIN_EMAIL_DOMAIN = 'jitsin-ind.edu.my';
 export type AdminAccess = 'ok' | 'pending' | 'wrong-domain' | 'signed-out';
@@ -175,4 +176,100 @@ export async function deleteApplication(app: AdminApplication): Promise<void> {
     }
   }
   await deleteDoc(doc(db, 'job_applications', app.id));
+}
+
+// ---------- news ----------
+export type AdminNews = ReturnType<typeof toNewsItem>;
+
+export interface NewsInput {
+  id: string;
+  title: string;
+  date: string;
+  category: NewsItem['category'];
+  summary: string;
+  content: string;
+  image: string;
+  imagePath?: string;
+  featured: boolean;
+  published: boolean;
+}
+
+export const newNewsId = () => doc(collection(db, 'news')).id;
+
+export function subscribeToAllNews(onUpdate: (items: AdminNews[]) => void, onError?: (e: Error) => void) {
+  return onSnapshot(
+    query(collection(db, 'news'), orderBy('date', 'desc')),
+    (snap) => onUpdate(snap.docs.map((d) => toNewsItem(d.id, d.data()))),
+    (err) => {
+      console.error('news admin subscription error:', err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+/** true once the news has been handed over to the admin area (the public site then stops using its built-in news). */
+export function subscribeToNewsManaged(onUpdate: (managed: boolean) => void) {
+  return onSnapshot(
+    doc(db, 'site_settings', 'content'),
+    (snap) => onUpdate(!!snap.data()?.newsManaged),
+    () => onUpdate(false)
+  );
+}
+
+export async function setNewsManaged(): Promise<void> {
+  await setDoc(doc(db, 'site_settings', 'content'), { newsManaged: true, updatedAt: serverTimestamp() });
+}
+
+export async function uploadNewsImage(newsId: string, file: File): Promise<{ url: string; path: string }> {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+  const contentType = types[ext];
+  if (!contentType) throw new Error('图片格式仅支持 JPG、PNG、WebP。');
+  if (file.size > 5 * 1024 * 1024) throw new Error('图片不能超过 5 MB。');
+  const path = 'site/news/' + newsId + '/' + Date.now() + '.' + ext;
+  const ref = storageRef(storage, path);
+  await uploadBytes(ref, file, { contentType });
+  return { url: await getDownloadURL(ref), path };
+}
+
+export async function saveNews(n: NewsInput): Promise<void> {
+  const { id, ...data } = n;
+  await setDoc(
+    doc(db, 'news', id),
+    { ...data, imagePath: data.imagePath || '', updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function deleteNews(n: AdminNews): Promise<void> {
+  await deleteDoc(doc(db, 'news', n.id));
+  if (n.imagePath) {
+    try {
+      await deleteObject(storageRef(storage, n.imagePath));
+    } catch {
+      // the photo is only a convenience; a missing file must not block deleting the article
+    }
+  }
+}
+
+/** One-time copy of the news that was built into the website, then switches the site to the admin-managed news. */
+export async function importNews(list: NewsItem[]): Promise<void> {
+  const batch = writeBatch(db);
+  list.forEach((n) => {
+    batch.set(doc(db, 'news', n.id), {
+      title: n.title,
+      date: n.date,
+      category: n.category,
+      summary: n.summary,
+      content: n.content,
+      image: n.image,
+      imagePath: '',
+      featured: !!n.featured,
+      published: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+  batch.set(doc(db, 'site_settings', 'content'), { newsManaged: true, updatedAt: serverTimestamp() });
+  await batch.commit();
 }

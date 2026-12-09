@@ -144,7 +144,7 @@ The browser silently obtains a token (reCAPTCHA Enterprise, score-based, no chec
 - Rollout:
   1. Deploy with `monitor`. Open the site, use the chat, then check Cloud Run logs for `[AppCheck]` lines and Firebase console -> App Check -> **APIs / Metrics** (verified vs unverified requests).
   2. When real visitors show as verified and `[AppCheck]` warnings are only from bots/tests, switch: `gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_CHECK_MODE=enforce`.
-  3. Optionally turn on enforcement for **Cloud Firestore** in Firebase console -> App Check -> APIs (do it after step 1 shows verified traffic; this protects the wishes wall and job applications from scripted spam).
+  3. Optionally turn on enforcement for **Cloud Firestore** in Firebase console -> App Check -> APIs (do it after step 1 shows verified traffic; this protects job applications from scripted spam).
 - Local development with App Check: set `VITE_RECAPTCHA_SITE_KEY` in `frontend/.env.local`, open the site, copy the **debug token** printed in the browser console, and add it in Firebase console -> App Check -> your app -> Manage debug tokens. Without it, local tokens are simply not issued (the site still works; the backend runs with `APP_CHECK_MODE=off`).
 - Add every production domain (Cloud Run URL and custom domain) to the reCAPTCHA key's domain list, or tokens will fail there. See the maintainer's notes before enabling.
 
@@ -154,6 +154,7 @@ Staff open `https://<site>/admin` and sign in with a school Google account (`@ji
 What it does:
 - **招聘职位 (Vacancies):** add, edit, close/reopen, delete. The public Recruitment section shows them live. First time: click "导入现有职位" to copy the 5 built-in vacancies into the database. Until that happens the site keeps showing the built-in list.
 - **应聘资料 (Applications):** every application with applicant details and uploaded files (open/download), status (新申请 / 入围 / 不适合), private notes, filters, search, CSV export, and permanent deletion (record + files) for personal-data requests.
+- **校内新闻 (News):** publish, edit, hide and delete news with photo upload (JPG/PNG/WebP, 5 MB, stored publicly under `site/news/`). First time: import the 5 built-in articles or start empty; after that the public site shows only admin-managed news. Hidden articles are not readable by the public.
 - Applicants can upload up to 5 files (PDF, Word, JPG, PNG, WebP), 10 MB each. Files are stored privately in Cloud Storage under `applications/<uid>/<applicationId>/`; only admins can read them.
 
 Who can see applications: signing in is open to any `@jitsin-ind.edu.my` Google account, but **only accounts granted the `jitsinWebAdmin` permission** can see data (applications contain phone numbers, emails and CVs; school accounts may include students). Admin emails are never stored in the repo.

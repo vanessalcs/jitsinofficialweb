@@ -42,6 +42,17 @@ service firebase.storage {
       allow update: if false;
     }
 
+    // ---- Public website images uploaded by admins (news photos) ----
+    // Anyone can view; only website admins can add or remove; images only, max 5 MB.
+    match /site/news/{newsId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isWebAdmin()
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isWebAdmin();
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

@@ -11,11 +11,36 @@ service cloud.firestore {
         && request.auth.token.email.matches('.*@jitsin-ind[.]edu[.]my');
     }
 
-    // 2027 统考考生在线打气祝福墙：所有登录用户可读，本人发布
+    // 统考打气祝福墙已从网站移除（学校决定不设此功能）：不再允许任何读取或写入
     match /uec_wishes/{wishId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.authorId == request.auth.uid;
+      allow read, write: if false;
+    }
+
+    // 校内新闻：公开读取已发布的新闻；草稿/已隐藏新闻与所有写入仅限管理员
+    match /news/{newsId} {
+      allow read: if resource.data.published == true || isWebAdmin();
+      allow create, update: if isWebAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 300
+        && request.resource.data.category in ['学术成就', '校务公告', '学生活动', '文娱体育', '外界交流']
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() <= 1000
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 20000
+        && request.resource.data.image is string
+        && (request.resource.data.image == '' || request.resource.data.image.matches('^https://.{3,1000}$'))
+        && request.resource.data.published is bool;
+      allow delete: if isWebAdmin();
+    }
+
+    // 网站设置（公开可读，仅管理员可改）
+    //  content: newsManaged = true 表示新闻已交由后台管理（网站不再显示内置新闻）
+    match /site_settings/content {
+      allow read: if true;
+      allow create, update: if isWebAdmin()
+        && request.resource.data.keys().hasOnly(['newsManaged', 'updatedAt'])
+        && request.resource.data.newsManaged is bool;
     }
 
     // 招聘职位：公开可读（网站招聘栏位显示），仅管理员可新增/修改/删除

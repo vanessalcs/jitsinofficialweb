@@ -14,8 +14,10 @@ import {
   X,
   RefreshCw,
   FileDown,
+  Newspaper,
 } from 'lucide-react';
 import { SchoolLogo } from '../SchoolLogo';
+import { NewsPanel } from './ContentPanels';
 import { RECRUITMENT_LIST } from '../../constants';
 import { subscribeToVacancies, PublicVacancy } from '../../services/firebaseService';
 import {
@@ -109,7 +111,7 @@ export default function AdminApp() {
   const [user, setUser] = useState<User | null>(null);
   const [access, setAccess] = useState<AdminAccess | 'loading'>('loading');
   const [signInError, setSignInError] = useState('');
-  const [tab, setTab] = useState<'applications' | 'vacancies'>('applications');
+  const [tab, setTab] = useState<'applications' | 'vacancies' | 'news'>('applications');
 
   // Keep the admin area out of search engines.
   useEffect(() => {
@@ -255,6 +257,7 @@ export default function AdminApp() {
             [
               ['applications', '应聘资料', Users],
               ['vacancies', '招聘职位', Briefcase],
+              ['news', '校内新闻', Newspaper],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -272,7 +275,9 @@ export default function AdminApp() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {tab === 'applications' ? <ApplicationsPanel /> : <VacanciesPanel />}
+        {tab === 'applications' && <ApplicationsPanel />}
+        {tab === 'vacancies' && <VacanciesPanel />}
+        {tab === 'news' && <NewsPanel />}
       </main>
     </Shell>
   );
