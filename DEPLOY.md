@@ -15,7 +15,7 @@ npm run dev                              # frontend :5173, backend :5000
 ## How the AI endpoint is protected (backend/server.js)
 | Control | Value | Where to change |
 |---|---|---|
-| Allowed model | `gemini-2.5-flash` only (other models are rejected with 403) | `ALLOWED_MODELS` |
+| Allowed model | `gemini-3.5-flash-lite` only (other models are rejected with 403) | `ALLOWED_MODELS` |
 | Max output tokens per reply | 1024 (forced server-side, whatever the browser asks) | `MAX_OUTPUT_TOKENS` |
 | Tools (Google Search, code execution) | stripped from every request | `hardenGenerateContentBody` |
 | Extended "thinking" | disabled (cheaper, predictable cost) | `hardenGenerateContentBody` |
@@ -117,8 +117,8 @@ Optional hard stop: Google documents "Disable billing usage with notifications" 
 ## 6. Vertex AI quota limits (a second safety net)
 Quotas cap how many Gemini calls the project can make even if something bypasses the app's limits.
 1. Console -> **IAM & Admin** -> **Quotas & System limits**.
-2. In the filter, choose **Service: Vertex AI API** and search for `gemini-2.5-flash`.
-3. Find the **"Generate content requests per minute"** quota for the base model `gemini-2.5-flash` (the row for the location you use; for `GOOGLE_CLOUD_LOCATION=global` choose the `global` dimension). If you also see **input/output tokens per minute** quotas for the model, handle them the same way. Exact names change between releases; the filter text `generate content` / `tokens per minute` finds them.
+2. In the filter, choose **Service: Vertex AI API** and search for `gemini-3.5-flash-lite`.
+3. Find the **"Generate content requests per minute"** quota for the base model `gemini-3.5-flash-lite` (the row for the location you use; for `GOOGLE_CLOUD_LOCATION=global` choose the `global` dimension). If you also see **input/output tokens per minute** quotas for the model, handle them the same way. Exact names change between releases; the filter text `generate content` / `tokens per minute` finds them.
 4. Tick the row -> **Edit quota** (or the three-dot menu -> Edit quota) -> enter a **lower** value than the default. Suggested start: **30 requests per minute** (the app itself can never exceed roughly 12/min: 180 per 15 min across 3 instances) and a tokens-per-minute limit of about **100,000**. Submit.
 5. Reducing a quota normally applies immediately and needs no approval. You can raise it again later if the site grows.
 6. Check it worked: Quotas page -> the row shows your new limit; **Monitoring -> Metrics Explorer** (`serviceruntime.googleapis.com/quota/rate/net_usage`) shows usage against it.

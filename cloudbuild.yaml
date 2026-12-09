@@ -9,16 +9,15 @@ substitutions:
   _RECAPTCHA_SITE_KEY: 6LfGH0MuAAAAAMWCk7GoeAzQX-LMzInXi7i5cxeH
   # off | monitor | enforce  (start with monitor; switch to enforce after checking the logs)
   _APP_CHECK_MODE: monitor
-  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}
 
 steps:
   - id: build
     name: gcr.io/cloud-builders/docker
-    args: ['build', '--build-arg', 'VITE_RECAPTCHA_SITE_KEY=${_RECAPTCHA_SITE_KEY}', '-t', '${_IMAGE}:${BUILD_ID}', '.']
+    args: ['build', '--build-arg', 'VITE_RECAPTCHA_SITE_KEY=${_RECAPTCHA_SITE_KEY}', '-t', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}:${BUILD_ID}', '.']
 
   - id: push
     name: gcr.io/cloud-builders/docker
-    args: ['push', '${_IMAGE}:${BUILD_ID}']
+    args: ['push', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}:${BUILD_ID}']
 
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk
@@ -27,7 +26,7 @@ steps:
       - run
       - deploy
       - ${_SERVICE}
-      - --image=${_IMAGE}:${BUILD_ID}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}:${BUILD_ID}
       - --region=${_REGION}
       - --allow-unauthenticated          # public website: no sign-in for visitors
       - --service-account=jitsin-web@${PROJECT_ID}.iam.gserviceaccount.com
@@ -41,7 +40,7 @@ steps:
       - --timeout=60
 
 images:
-  - ${_IMAGE}:${BUILD_ID}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}:${BUILD_ID}
 
 options:
   logging: CLOUD_LOGGING_ONLY

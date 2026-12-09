@@ -23,7 +23,7 @@ const MAX_REQUEST_BODY = '32kb';
 // Hard cap on tokens Gemini may generate per reply (enforced server-side, whatever the client asks for).
 const MAX_OUTPUT_TOKENS = 1024;
 // Only this model may be called through the proxy.
-const ALLOWED_MODELS = new Set(['gemini-2.5-flash']);
+const ALLOWED_MODELS = new Set(['gemini-3.5-flash-lite']);
 const ALLOWED_API_VERSIONS = new Set(['v1', 'v1beta1']);
 // Per-IP and global request budgets per 15 min (counted per Cloud Run instance, in memory).
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
