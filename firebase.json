@@ -4,5 +4,23 @@
     "location": "asia-southeast1",
     "rules": "frontend/firebase/firestore.rules",
     "indexes": "frontend/firebase/firestore.indexes.json"
+  },
+  "hosting": {
+    "site": "jitsin-ind-edu-my",
+    "public": "hosting-public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "jitsin-web",
+          "region": "asia-southeast1"
+        }
+      }
+    ]
   }
 }

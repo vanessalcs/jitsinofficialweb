@@ -51,11 +51,23 @@ if (!GOOGLE_CLOUD_PROJECT || !GOOGLE_CLOUD_LOCATION) {
   process.exit(1);
 }
 
-app.set('trust proxy', 1 /* number of proxies between user and server */);
+// Number of proxies in front of this server whose X-Forwarded-For entries we trust.
+// Cloud Run alone = 1. Behind Firebase Hosting or a load balancer it may be higher (check with DEBUG_PROXY=1).
+// Wrong values make every visitor share one rate-limit bucket, or let clients spoof their IP.
+app.set('trust proxy', Number(process?.env?.TRUST_PROXY_HOPS) || 1);
+if (process?.env?.DEBUG_PROXY === '1') {
+  // Temporary diagnostic: log forwarding headers of /api-proxy calls. Leave unset in normal operation.
+  app.use('/api-proxy', (req, res, next) => {
+    console.log('[DebugProxy] xff=' + JSON.stringify(req.headers['x-forwarded-for']) + ' ip=' + req.ip + ' host=' + req.headers.host + ' xfh=' + req.headers['x-forwarded-host'] + ' origin=' + req.headers.origin);
+    next();
+  });
+}
 
 // IMPORTANT: Rate limiting protects your Vertex AI budget from abuse. Do not remove it.
 // Order matters: origin check first (so junk requests don't use up quota), then per-IP, then global.
-// trust proxy = 1 hop (Cloud Run's front end). If you add a load balancer in front, change it to 2.
+// Client IP comes from X-Forwarded-For using TRUST_PROXY_HOPS (2 = Cloud Run + Firebase Hosting). A caller hitting the
+// run.app URL directly can forge extra X-Forwarded-For entries to dodge the per-IP limit; the global limit, quotas,
+// token cap and budget alert are the backstop for that.
 function sameOriginOnly(req, res, next) {
   const origin = req.headers.origin;
   let ok = false;

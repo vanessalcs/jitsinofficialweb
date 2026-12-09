@@ -9,6 +9,10 @@ substitutions:
   _RECAPTCHA_SITE_KEY: 6LfGH0MuAAAAAMWCk7GoeAzQX-LMzInXi7i5cxeH
   # off | monitor | enforce  (start with monitor; switch to enforce after checking the logs)
   _APP_CHECK_MODE: monitor
+  # Extra browser origins allowed to call /api-proxy (the Firebase Hosting temporary site); comma-separated.
+  _ALLOWED_ORIGINS: https://jitsin-ind-edu-my.web.app,https://jitsin-ind-edu-my.firebaseapp.com
+  # Proxies in front of the app: 2 = Cloud Run + Firebase Hosting (measured), 1 = Cloud Run only. Verify with DEBUG_PROXY=1 after changing the setup.
+  _TRUST_PROXY_HOPS: '2'
 
 steps:
   - id: build
@@ -30,7 +34,8 @@ steps:
       - --region=${_REGION}
       - --allow-unauthenticated          # public website: no sign-in for visitors
       - --service-account=jitsin-web@${PROJECT_ID}.iam.gserviceaccount.com
-      - --set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_VERTEX_LOCATION},APP_CHECK_MODE=${_APP_CHECK_MODE}
+      # '^@^' makes '@' the separator so ALLOWED_ORIGINS can contain commas
+      - --set-env-vars=^@^GOOGLE_CLOUD_PROJECT=${PROJECT_ID}@GOOGLE_CLOUD_LOCATION=${_VERTEX_LOCATION}@APP_CHECK_MODE=${_APP_CHECK_MODE}@ALLOWED_ORIGINS=${_ALLOWED_ORIGINS}@TRUST_PROXY_HOPS=${_TRUST_PROXY_HOPS}
       # Cost / abuse controls
       - --max-instances=3                # hard cap on scale-out (raise later if traffic needs it)
       - --min-instances=0

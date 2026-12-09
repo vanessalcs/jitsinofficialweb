@@ -30,8 +30,15 @@ Notes:
 - The **Origin check is not authentication**: a script can forge it. The real protections are the limits above, Vertex AI quotas, the Cloud Run instance cap and the budget alert.
 - Rate limits are counted in memory per instance and reset when an instance restarts. They are a brake, not an exact meter.
 - The old `PROXY_HEADER` / `proxy-header` secret is **no longer used**. Do not create it.
-- If you later put a load balancer in front of Cloud Run, change `app.set('trust proxy', 1)` to `2` or all visitors will look like one IP.
+- Client IPs depend on `TRUST_PROXY_HOPS` (default 2 = Cloud Run + Firebase Hosting, measured with `DEBUG_PROXY=1`). Wrong values make all visitors share one rate-limit bucket. Re-measure if you add a load balancer.
 - If the chat shows the "temporarily unavailable" message with the school phone number, a limit was hit; this is intended.
+
+## Temporary public site (Firebase Hosting in front of Cloud Run)
+- URL: https://jitsin-ind-edu-my.web.app (also .firebaseapp.com). Config:  ->  (site ), which rewrites every path to the Cloud Run service .
+- Deploy/update it: [1m[31mError:[39m[22m Invalid project id: [1mjit-sin-ai[22m. (the Cloud Run service itself is updated with ).
+- Requirements already handled: the Hosting origins are in  (cloudbuild.yaml), the domains are in the reCAPTCHA key, and .
+- Do NOT use the sites  (redirects to the ICT site) or  (live ICT platform); they belong to other things in this project.
+- Replacing it later: either deploy the new website to another Hosting site / domain and point the school domain there, or run [1m[31mError:[39m[22m Invalid project id: [1mjit-sin-ai[22m. to take this one down. Nothing else depends on it.
 
 ## 1. Firebase
 1. console.firebase.google.com -> Add project (choose your existing Google Cloud project).
