@@ -1,7 +1,11 @@
 import './vertex-ai-proxy-interceptor.js';
-import React from 'react';
+import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+
+// The staff admin area lives at /admin and is loaded on demand, so the public site's download size is unchanged.
+const AdminApp = React.lazy(() => import('./components/admin/AdminApp'));
+const isAdminRoute = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -11,6 +15,12 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <App />
+    {isAdminRoute ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: '#78716c' }}>载入中…</div>}>
+        <AdminApp />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </React.StrictMode>
 );

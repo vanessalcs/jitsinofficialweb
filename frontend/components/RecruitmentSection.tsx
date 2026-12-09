@@ -1,19 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { RECRUITMENT_LIST, SCHOOL_INFO } from '../constants';
 import { RecruitmentJob } from '../types';
-import { submitJobApplication } from '../services/firebaseService';
-import { Briefcase, CheckCircle, Mail, Clock, Send, AlertTriangle, FileText, X, CheckCircle2, ShieldCheck } from 'lucide-react';
+import {
+  submitJobApplication,
+  subscribeToVacancies,
+  validateApplicationFiles,
+  APPLICATION_FILE_ACCEPT,
+  MAX_APPLICATION_FILES,
+} from '../services/firebaseService';
+import { Briefcase, CheckCircle, Mail, Clock, Send, AlertTriangle, FileText, X, CheckCircle2, ShieldCheck, Paperclip } from 'lucide-react';
 
 export const RecruitmentSection: React.FC = () => {
   const [selectedJob, setSelectedJob] = useState<RecruitmentJob | null>(null);
   const [applyModalJob, setApplyModalJob] = useState<RecruitmentJob | null>(null);
-  
+
+  // 职位来自管理后台（Firestore）；后台尚未导入任何职位时，沿用网站内置的职位列表。
+  const [jobs, setJobs] = useState<RecruitmentJob[]>(RECRUITMENT_LIST);
+  useEffect(() => {
+    const unsubscribe = subscribeToVacancies(
+      (items) => {
+        setJobs(items.length === 0 ? RECRUITMENT_LIST : items.filter((v) => v.status === 'open'));
+      },
+      () => setJobs(RECRUITMENT_LIST)
+    );
+    return unsubscribe;
+  }, []);
+
   // Application Form State
   const [applicantName, setApplicantName] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
   const [applicantMajor, setApplicantMajor] = useState('');
   const [applicantMessage, setApplicantMessage] = useState('');
+  const [applicantFiles, setApplicantFiles] = useState<File[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [successReferenceId, setSuccessReferenceId] = useState<string | null>(null);
 
@@ -21,6 +41,13 @@ export const RecruitmentSection: React.FC = () => {
     e.preventDefault();
     if (!applyModalJob) return;
 
+    const fileProblem = validateApplicationFiles(applicantFiles);
+    if (fileProblem) {
+      setSubmitError(fileProblem);
+      return;
+    }
+
+    setSubmitError(null);
     setSubmitted(true);
     try {
       const docId = await submitJobApplication({
@@ -32,16 +59,18 @@ export const RecruitmentSection: React.FC = () => {
         applicantEmail,
         applicantMajor,
         applicantMessage,
-      });
+      }, applicantFiles);
 
       setSuccessReferenceId(docId);
       setSubmitted(false);
     } catch (err) {
       console.error('Job application error:', err);
-      // 容错反馈
-      alert(`非常感谢您的投递！\n您应聘的岗位是：${applyModalJob.title}\n您的应聘意向已送至校方人事处邮箱：${SCHOOL_INFO.email}。`);
+      // 如实告知失败（不再显示“已送达”的假提示），并保留已填内容，方便重试或改用电邮
+      setSubmitError(
+        '提交未能完成，请检查网络后重试；或将简历电邮至 ' + SCHOOL_INFO.email + '。' +
+        (err instanceof Error && err.message ? '（' + err.message + '）' : '')
+      );
       setSubmitted(false);
-      setApplyModalJob(null);
     }
   };
 
@@ -53,6 +82,8 @@ export const RecruitmentSection: React.FC = () => {
     setApplicantPhone('');
     setApplicantMajor('');
     setApplicantMessage('');
+    setApplicantFiles([]);
+    setSubmitError(null);
   };
 
   return (
@@ -85,7 +116,16 @@ export const RecruitmentSection: React.FC = () => {
 
         {/* Jobs List */}
         <div className="space-y-4">
-          {RECRUITMENT_LIST.map((job) => (
+          {jobs.length === 0 && (
+            <div className="bg-stone-50 rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-600">
+              目前暂无开放的职位。欢迎将简历电邮至{' '}
+              <a href={`mailto:${SCHOOL_INFO.email}`} className="text-jitsin-red font-semibold underline">
+                {SCHOOL_INFO.email}
+              </a>
+              ，我们将在有空缺时与您联系。
+            </div>
+          )}
+          {jobs.map((job) => (
             <div
               key={job.id}
               className="bg-stone-50 rounded-2xl p-6 border border-stone-200 hover:border-amber-400 hover:shadow-lg transition-all"
@@ -208,7 +248,7 @@ export const RecruitmentSection: React.FC = () => {
                   </div>
 
                   <p className="text-[11px] text-stone-500">
-                    提示：请将完整简历及相关证明文件电邮至 <strong>{SCHOOL_INFO.email}</strong>。
+                    提示：如需补充简历或证明文件，亦可电邮至 <strong>{SCHOOL_INFO.email}</strong>，并注明上方参考流水号。
                   </p>
 
                   <button
@@ -304,10 +344,46 @@ export const RecruitmentSection: React.FC = () => {
                       />
                     </div>
 
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+                        <Paperclip className="w-3.5 h-3.5" />
+                        上传简历及证明文件（可选）
+                      </label>
+                      <input
+                        type="file"
+                        multiple
+                        accept={APPLICATION_FILE_ACCEPT}
+                        onChange={(e) => {
+                          const picked = Array.from(e.target.files || []) as File[];
+                          setApplicantFiles(picked);
+                          setSubmitError(validateApplicationFiles(picked));
+                        }}
+                        className="w-full text-xs text-stone-600 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-stone-100 file:text-stone-700 file:text-xs file:font-semibold hover:file:bg-stone-200"
+                      />
+                      <p className="text-[11px] text-stone-500 mt-1">
+                        PDF、Word、JPG、PNG、WebP；最多 {MAX_APPLICATION_FILES} 个文件，每个不超过 10 MB。
+                      </p>
+                      {applicantFiles.length > 0 && (
+                        <ul className="mt-1 space-y-0.5 text-[11px] text-stone-600">
+                          {applicantFiles.map((f, i) => (
+                            <li key={i} className="truncate">
+                              {f.name} ({(f.size / 1024 / 1024).toFixed(1)} MB)
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
                     <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
                       <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                      <span>资料经 Firebase Firestore 加密传输，仅供校方招聘遴选使用。</span>
+                      <span>资料经加密传输并保存在校方私有云端，仅供校方招聘遴选使用，只有获授权的校方人员可查看。</span>
                     </div>
+
+                    {submitError && (
+                      <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                        {submitError}
+                      </div>
+                    )}
 
                     <div className="pt-2 flex items-center justify-end gap-3">
                       <button
@@ -322,7 +398,7 @@ export const RecruitmentSection: React.FC = () => {
                         disabled={submitted}
                         className="px-6 py-2.5 rounded-xl bg-jitsin-red hover:bg-jitsin-deepred text-white text-xs font-bold shadow disabled:opacity-50 flex items-center gap-2"
                       >
-                        {submitted ? '云端归档中...' : '确认提交应聘'}
+                        {submitted ? (applicantFiles.length > 0 ? '上传并归档中...' : '云端归档中...') : '确认提交应聘'}
                       </button>
                     </div>
                   </form>

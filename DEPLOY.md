@@ -148,6 +148,33 @@ The browser silently obtains a token (reCAPTCHA Enterprise, score-based, no chec
 - Local development with App Check: set `VITE_RECAPTCHA_SITE_KEY` in `frontend/.env.local`, open the site, copy the **debug token** printed in the browser console, and add it in Firebase console -> App Check -> your app -> Manage debug tokens. Without it, local tokens are simply not issued (the site still works; the backend runs with `APP_CHECK_MODE=off`).
 - Add every production domain (Cloud Run URL and custom domain) to the reCAPTCHA key's domain list, or tokens will fail there. See the maintainer's notes before enabling.
 
+## 8. Admin area (/admin): vacancies, applications and uploaded documents
+Staff open `https://<site>/admin` and sign in with a school Google account (`@jitsin-ind.edu.my`). Visitors to the public site never sign in.
+
+What it does:
+- **招聘职位 (Vacancies):** add, edit, close/reopen, delete. The public Recruitment section shows them live. First time: click "导入现有职位" to copy the 5 built-in vacancies into the database. Until that happens the site keeps showing the built-in list.
+- **应聘资料 (Applications):** every application with applicant details and uploaded files (open/download), status (新申请 / 入围 / 不适合), private notes, filters, search, CSV export, and permanent deletion (record + files) for personal-data requests.
+- Applicants can upload up to 5 files (PDF, Word, JPG, PNG, WebP), 10 MB each. Files are stored privately in Cloud Storage under `applications/<uid>/<applicationId>/`; only admins can read them.
+
+Who can see applications: signing in is open to any `@jitsin-ind.edu.my` Google account, but **only accounts granted the `jitsinWebAdmin` permission** can see data (applications contain phone numbers, emails and CVs; school accounts may include students). Admin emails are never stored in the repo.
+
+Grant or revoke access (one time `gcloud auth application-default login`, and the person must have opened `/admin` and signed in once):
+```
+node scripts/grant-admin.mjs someone@jitsin-ind.edu.my
+node scripts/grant-admin.mjs someone@jitsin-ind.edu.my --revoke
+```
+Then they click "我已获授权，重新检查" on the admin page.
+To let **every** school account in, remove `&& request.auth.token.jitsinWebAdmin == true` from `isWebAdmin()` in both `frontend/firebase/firestore.rules` and `storage.rules` and redeploy the rules (not recommended: it exposes applicants' data to all school accounts).
+
+Deploy order for this feature:
+1. `firebase.cmd deploy --only firestore:rules,storage --project jit-sin-ai` (check first with `--dry-run`).
+2. `gcloud builds submit --config cloudbuild.yaml` (new site code).
+3. Grant the first admin (above), open `/admin`, import vacancies.
+
+Shared project warning: `storage.rules` also contains the **ICT platform's** `/documents/` rules (copied verbatim). Deploying storage rules replaces the whole bucket ruleset, so always keep that block intact. The admin permission claim has a unique name (`jitsinWebAdmin`) so it does not clash with other school systems.
+
+Not yet enforced: App Check on Firestore/Storage (see section 7). Anyone can still upload files into their own anonymous folder up to the size/type limits; enabling App Check enforcement and a Storage lifecycle rule for orphaned `applications/` files are the recommended next hardening steps.
+
 ## Notes
 - Never commit `.env*` files (except `*.example`); `.gitignore` blocks them.
 - Review Cloud Run logs (Console -> Cloud Run -> jitsin-web -> Logs) for 429 (rate limit) and 403 (origin / model) responses; a sudden spike means someone is probing the endpoint.

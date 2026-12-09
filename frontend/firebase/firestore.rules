@@ -1,6 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // 网站管理员：学校邮箱域名 + 已验证邮箱 + 自定义权限标记 jitsinWebAdmin
+    // （标记由 scripts/grant-admin.mjs 授予；不在公开代码库中保存任何邮箱名单）
+    function isWebAdmin() {
+      return request.auth != null
+        && request.auth.token.jitsinWebAdmin == true
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@jitsin-ind[.]edu[.]my');
+    }
+
     // 2027 统考考生在线打气祝福墙：所有登录用户可读，本人发布
     match /uec_wishes/{wishId} {
       allow read: if request.auth != null;
@@ -8,16 +18,50 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && resource.data.authorId == request.auth.uid;
     }
 
-    // 教职员应聘简历投递：含个人联系资料，仅投递人本人可读写（不再开放 isPublic 公开读取）
-    match /job_applications/{applicationId} {
-      allow read: if request.auth != null && resource.data.applicantUid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.applicantUid == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.applicantUid == request.auth.uid;
+    // 招聘职位：公开可读（网站招聘栏位显示），仅管理员可新增/修改/删除
+    match /vacancies/{vacancyId} {
+      allow read: if true;
+      allow create, update: if isWebAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 300
+        && request.resource.data.status in ['open', 'closed'];
+      allow delete: if isWebAdmin();
     }
 
-    // 单点登录与系统审计日志：仅允许写入本人记录，客户端不可读取（管理员请用 Firebase Console / Admin SDK）
+    // 教职员应聘简历投递：含个人联系资料。
+    //  - 求职者只能提交（create），之后不能修改或删除；仅可读取自己的投递
+    //  - 管理员可读取全部、更新状态/备注、删除
+    match /job_applications/{applicationId} {
+      allow read: if request.auth != null
+        && (resource.data.applicantUid == request.auth.uid || isWebAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.applicantUid == request.auth.uid
+        && request.resource.data.status == 'received'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly([
+             'jobId', 'jobTitle', 'department', 'applicantName', 'applicantPhone',
+             'applicantEmail', 'applicantMajor', 'applicantMessage', 'applicantUid',
+             'createdAt', 'status', 'documents'])
+        && request.resource.data.applicantName is string
+        && request.resource.data.applicantName.size() <= 200
+        && request.resource.data.applicantPhone is string
+        && request.resource.data.applicantPhone.size() <= 50
+        && request.resource.data.applicantEmail is string
+        && request.resource.data.applicantEmail.size() <= 200
+        && request.resource.data.applicantMajor is string
+        && request.resource.data.applicantMajor.size() <= 500
+        && request.resource.data.applicantMessage is string
+        && request.resource.data.applicantMessage.size() <= 5000
+        && (!('documents' in request.resource.data)
+            || (request.resource.data.documents is list && request.resource.data.documents.size() <= 5));
+      allow update: if isWebAdmin();
+      allow delete: if isWebAdmin();
+    }
+
+    // 单点登录与系统审计日志：仅允许写入本人记录；只有管理员可读取
     match /portal_access_logs/{logId} {
-      allow read: if false;
+      allow read: if isWebAdmin();
       allow create: if request.auth != null && request.resource.data.userUid == request.auth.uid;
       allow update, delete: if false;
     }
