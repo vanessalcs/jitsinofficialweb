@@ -1,0 +1,47 @@
+# Build, push and deploy to Cloud Run:
+#   gcloud builds submit --config cloudbuild.yaml
+# Override defaults with e.g. --substitutions=_REGION=asia-southeast1,_VERTEX_LOCATION=global
+substitutions:
+  _REGION: asia-southeast1
+  _SERVICE: jitsin-web
+  _VERTEX_LOCATION: global
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${_SERVICE}
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv: ['PROXY_HEADER']
+    args:
+      - -c
+      - docker build -t ${_IMAGE}:${BUILD_ID} --build-arg VITE_APP_PROXY_HEADER=$$PROXY_HEADER .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_IMAGE}:${BUILD_ID}']
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_IMAGE}:${BUILD_ID}
+      - --region=${_REGION}
+      - --allow-unauthenticated
+      - --service-account=jitsin-web@${PROJECT_ID}.iam.gserviceaccount.com
+      - --set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_VERTEX_LOCATION}
+      - --set-secrets=PROXY_HEADER=proxy-header:latest
+
+images:
+  - ${_IMAGE}:${BUILD_ID}
+
+# The proxy header is read from Secret Manager, so it never appears in the config or build logs.
+availableSecrets:
+  secretManager:
+    - versionName: projects/${PROJECT_ID}/secrets/proxy-header/versions/latest
+      env: PROXY_HEADER
+
+options:
+  logging: CLOUD_LOGGING_ONLY
