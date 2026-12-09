@@ -100,7 +100,7 @@ Cloud Run settings applied by `cloudbuild.yaml`:
 3. Ask IT to add the records it prints (normally `portal` CNAME `ghs.googlehosted.com`). HTTPS is issued automatically (minutes to ~1 hour).
 4. Add the domain to Firebase authorized domains and the API key referrers. The same-origin check accepts the custom domain automatically.
 
-Domain mappings are a preview feature and are not available in every region; the fallback is a global external load balancer (then set `trust proxy` to 2).
+Domain mappings are a preview feature and are not available in every region; the fallback is a global external load balancer (then re-measure `TRUST_PROXY_HOPS` with `DEBUG_PROXY=1`).
 
 ## 5. Budget alerts (do this before going live)
 A budget **sends alerts; it does not stop spending**. Create it in the Cloud Console:
