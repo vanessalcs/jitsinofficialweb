@@ -938,7 +938,7 @@ export const SCHOOL_FACILITIES: Facility[] = [
     category: '教学科研',
     description: '配备工业级3D打印设备、激光雕刻切割机、机械臂与Python/C++编程工作站，培育学生解决跨学科实际问题的动手创新力。',
     features: ['高精度激光雕刻机', '十余台多材料3D打印机', 'VEX与FTC机器人赛道', 'AI边缘计算实验板'],
-    image: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=900&q=80',
+    image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=80',
     capacity: '60人/批次',
     location: '科技楼 304室'
   },
@@ -971,7 +971,7 @@ export const SCHOOL_FACILITIES: Facility[] = [
     category: '体育文娱',
     description: '专为大型乐团排练设立的专业隔音排练厅，拥有阶梯式声学坐席与多间独立琴房，培育出无数在国际比赛斩获大奖的杰出乐手。',
     features: ['专业声学扩散墙与吸音材料', '恒温乐器贮藏室', '独立小琴房8间', '专业定音鼓与打击乐组'],
-    image: 'https://images.unsplash.com/photo-1514320741730-2587e70f2483?auto=format&fit=crop&w=900&q=80',
+    image: 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?auto=format&fit=crop&w=900&q=80',
     capacity: '120人乐团',
     location: '艺文楼 4楼'
   },
