@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-MY" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大山脚日新独立中学 | JIT SIN (IND) HIGH SCHOOL</title>
+  <!-- Google Fonts: Noto Sans SC & Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            jitsin: {
+              red: '#800000',
+              deepred: '#5c0000',
+              crimson: '#9b111e',
+              gold: '#D4AF37',
+              lightgold: '#F5E6AB',
+              dark: '#1C1917',
+              navy: '#0f172a'
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', 'serif'],
+            display: ['Cinzel', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  </head>
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-amber-100 selection:text-jitsin-red">
+  <div id="root"></div>
+  <script type="module" src="./index.tsx"></script>
+<script type="module" src="/index.js"></script></body>
+</html>
