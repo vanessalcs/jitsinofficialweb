@@ -5,6 +5,8 @@ import App from './App';
 
 // The staff admin area lives at /admin and is loaded on demand, so the public site's download size is unchanged.
 const AdminApp = React.lazy(() => import('./components/admin/AdminApp'));
+const LandingPage = React.lazy(() => import('./components/LandingPage'));
+const isLandingRoute = window.location.pathname === '/landing' || window.location.pathname.startsWith('/landing/');
 const isAdminRoute = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
 
 const rootElement = document.getElementById('root');
@@ -15,7 +17,11 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    {isAdminRoute ? (
+    {isLandingRoute ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: '#78716c' }}>载入中…</div>}>
+        <LandingPage />
+      </Suspense>
+    ) : isAdminRoute ? (
       <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: '#78716c' }}>载入中…</div>}>
         <AdminApp />
       </Suspense>

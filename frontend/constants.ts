@@ -92,6 +92,12 @@ export const UEC_COUNTDOWNS: CountdownConfig[] = [
   }
 ];
 
+// 校园平台 / 支付平台 的真实网址（行政单位没有外部网址，改为打开行政单位目录）
+export const PORTAL_LINKS: Partial<Record<PortalType, string>> = {
+  campus: 'https://jsportal.jitsin-ind.edu.my:8077/',
+  payment: 'https://pay.jitsin-ind.edu.my/',
+};
+
 // 三大登入平台配置
 export const PORTALS_DATA: PortalConfig[] = [
   {
@@ -102,7 +108,7 @@ export const PORTALS_DATA: PortalConfig[] = [
     iconName: 'GraduationCap',
     badge: '师生与家长',
     features: ['成绩与出勤即时查阅', '联课活动与选修课系统', '电子图书馆借阅与微课', '班级公告与亲师联络簿'],
-    loginUrlPlaceholder: 'https://smart.jitsin-ind.edu.my'
+    loginUrlPlaceholder: 'https://jsportal.jitsin-ind.edu.my:8077/'
   },
   {
     id: 'payment',
@@ -112,7 +118,7 @@ export const PORTALS_DATA: PortalConfig[] = [
     iconName: 'CreditCard',
     badge: '财务缴费直通',
     features: ['支持全马各大银行 FPX / DuitNow', '即时生成免税电子正式收据', '学费与冷气费清晰明细', '学杂费清寒助学金自动减免'],
-    loginUrlPlaceholder: 'https://pay.jitsin-ind.edu.my'
+    loginUrlPlaceholder: 'https://pay.jitsin-ind.edu.my/'
   },
   {
     id: 'admin',

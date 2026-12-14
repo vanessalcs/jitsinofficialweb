@@ -164,9 +164,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   </div>
                   <div>
                     <h4 className="font-bold text-sm text-white group-hover:text-blue-300 transition-colors">
-                      行政单位管理系统 (Admin ERP)
+                      行政单位 (Departments)
                     </h4>
-                    <p className="text-[11px] text-stone-400">教务排课、训导公文与教职员办公内网</p>
+                    <p className="text-[11px] text-stone-400">校长室、教务处、训导处等 18 个单位网站</p>
                   </div>
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-stone-500 group-hover:text-blue-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

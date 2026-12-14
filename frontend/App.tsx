@@ -8,14 +8,26 @@ import { FacilitiesSection } from './components/FacilitiesSection';
 import { RecruitmentSection } from './components/RecruitmentSection';
 import { AiAssistantModal } from './components/AiAssistantModal';
 import { PortalModal } from './components/PortalModal';
+import { DepartmentsModal } from './components/DepartmentsModal';
 import { MenuContentModal } from './components/MenuContentModal';
 import { Footer } from './components/Footer';
 import { PortalType, MenuSectionId } from './types';
+import { PORTAL_LINKS } from './constants';
 
 export default function App() {
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [activePortal, setActivePortal] = useState<PortalType | null>(null);
   const [activeMenuSection, setActiveMenuSection] = useState<MenuSectionId | null>(null);
+
+  // 校园平台 / 支付平台 go straight to the real sites; 行政单位 opens the departments directory.
+  const handleOpenPortal = (type: PortalType) => {
+    const url = PORTAL_LINKS[type];
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      setActivePortal(type);
+    }
+  };
 
   const handleOpenRecruitment = () => {
     const el = document.getElementById('recruitment');
@@ -29,14 +41,14 @@ export default function App() {
       {/* Navigation Header with Portal Buttons and Menu Dropdown */}
       <Navbar 
         onOpenAiChat={() => setIsAiOpen(true)}
-        onOpenPortal={(type) => setActivePortal(type)}
+        onOpenPortal={handleOpenPortal}
         onOpenMenuSection={(section) => setActiveMenuSection(section)}
       />
 
       {/* Hero Showcase with Direct Portal Access & Section Prompts */}
       <HeroBanner 
         onOpenAi={() => setIsAiOpen(true)}
-        onOpenPortal={(type) => setActivePortal(type)}
+        onOpenPortal={handleOpenPortal}
         onOpenMenuSection={(section) => setActiveMenuSection(section)}
       />
 
@@ -60,7 +72,7 @@ export default function App() {
 
       {/* Footer */}
       <Footer 
-        onOpenPortal={(type) => setActivePortal(type)}
+        onOpenPortal={handleOpenPortal}
         onOpenMenuSection={(section) => setActiveMenuSection(section)}
       />
 
@@ -72,7 +84,13 @@ export default function App() {
 
       {/* Portal Login Dialog (校园平台 / 支付平台 / 行政单位) */}
       <PortalModal
-        portalType={activePortal}
+        portalType={activePortal === 'admin' ? null : activePortal}
+        onClose={() => setActivePortal(null)}
+      />
+
+      {/* 行政单位: directory of department sites (same list as the school's original website) */}
+      <DepartmentsModal
+        isOpen={activePortal === 'admin'}
         onClose={() => setActivePortal(null)}
       />
 
