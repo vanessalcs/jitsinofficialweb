@@ -9,25 +9,14 @@ export interface NewsItem {
   featured?: boolean;
 }
 
+export type CalendarEventType = 'exam' | 'holiday' | 'activity' | 'meeting';
+
 export interface CalendarEvent {
   id: string;
   date: string; // YYYY-MM-DD
-  month: number; // 1 - 12
-  day: number;
-  weekday?: string;
+  endDate?: string; // YYYY-MM-DD，仅跨日活动
   title: string;
-  type: 'exam' | 'holiday' | 'activity' | 'meeting' | 'special';
-  location?: string;
-  description: string;
-  isImportant?: boolean;
-  termPhase?: string; // 标识阶段，如: 第一期考、高中统考、日新黄花艺术季等
-}
-
-export interface MonthInfo {
-  month: number;
-  nameZh: string;
-  nameEn: string;
-  schoolDays: number;
+  type: CalendarEventType;
 }
 
 export interface Facility {

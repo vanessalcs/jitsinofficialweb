@@ -101,7 +101,7 @@ export const UecCountdown: React.FC = () => {
                 <span>{exam.shortName}</span>
                 {idx === 0 && (
                   <span className={`text-[10px] px-1.5 py-0.2 rounded ${selectedIdx === idx ? 'bg-stone-950 text-amber-300' : 'bg-red-900/80 text-amber-200'}`}>
-                    10月18日
+                    10月15日
                   </span>
                 )}
               </button>
@@ -175,7 +175,7 @@ export const UecCountdown: React.FC = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
               <div className="p-2.5 rounded-xl bg-stone-900/80 border border-stone-800">
-                <span className="text-[10px] text-amber-400 font-bold block">9月13日 - 17日</span>
+                <span className="text-[10px] text-amber-400 font-bold block">9月13日 - 22日</span>
                 <span className="font-semibold text-stone-200 block truncate">J3/S3 毕业大考</span>
                 <span className="text-[10px] text-stone-400">统考前全真模拟试</span>
               </div>
@@ -187,13 +187,13 @@ export const UecCountdown: React.FC = () => {
               </div>
 
               <div className="p-2.5 rounded-xl bg-stone-900/80 border border-amber-400/30 bg-amber-400/5">
-                <span className="text-[10px] text-amber-300 font-bold block">10月9日 - 10日</span>
+                <span className="text-[10px] text-amber-300 font-bold block">10月10日 - 11日</span>
                 <span className="font-semibold text-amber-200 block truncate">美术与平面设计考</span>
                 <span className="text-[10px] text-stone-400">高三美设专业术科</span>
               </div>
 
               <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-500/40">
-                <span className="text-[10px] text-red-400 font-bold block">10月18日 - 22日</span>
+                <span className="text-[10px] text-red-400 font-bold block">10月15日 - 22日</span>
                 <span className="font-semibold text-red-200 block truncate">初统 & 高统正考</span>
                 <span className="text-[10px] text-stone-400">全国独中同步笔试</span>
               </div>
