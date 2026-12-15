@@ -9,6 +9,10 @@ const LandingPage = React.lazy(() => import('./components/LandingPage'));
 const isLandingRoute = window.location.pathname === '/landing' || window.location.pathname.startsWith('/landing/');
 const isAdminRoute = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
 
+const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+const SITE_PAGES = { '/about': 'about', '/organization': 'organization', '/admission': 'admission' } as const;
+const sitePage = SITE_PAGES[normalizedPath as keyof typeof SITE_PAGES] ?? 'home';
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Could not find root element to mount to');
@@ -26,7 +30,7 @@ root.render(
         <AdminApp />
       </Suspense>
     ) : (
-      <App />
+      <App page={sitePage} />
     )}
   </React.StrictMode>
 );

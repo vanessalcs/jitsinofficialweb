@@ -77,7 +77,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
                   onClick={() => onOpenMenuSection('about')} 
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  关于日新 (校史与理念)
+                  关于日新 (校训与校史)
                 </button>
               </li>
               <li>
@@ -85,7 +85,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
                   onClick={() => onOpenMenuSection('organization')} 
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  学校组织 (处室与领导架构)
+                  学校组织 (行政单位与家教协会)
                 </button>
               </li>
               <li>
@@ -93,7 +93,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
                   onClick={() => onOpenMenuSection('admission')} 
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  招生专区 (初一报名与试卷)
+                  招生专区 (报名、收费与课程)
                 </button>
               </li>
               <li>
@@ -101,7 +101,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
                   onClick={() => onOpenMenuSection('board')} 
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  董事会 (大山脚福德正神会)
+                  董事会 (第32届董事会)
                 </button>
               </li>
               <li>
@@ -109,7 +109,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
                   onClick={() => onOpenMenuSection('furtherStudy')} 
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  升学情报 (统考文凭与全球大学)
+                  升学情报 (校友升学去向)
                 </button>
               </li>
               <li>

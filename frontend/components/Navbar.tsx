@@ -38,20 +38,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // 主页锚点
   const navLinks = [
-    { label: '校内新闻', href: '#news', icon: Newspaper },
-    { label: '行事历', href: '#calendar', icon: Calendar },
-    { label: '统考倒数', href: '#countdown', icon: Clock },
-    { label: '现代设备', href: '#facilities', icon: Building2 },
-    { label: '招聘栏位', href: '#recruitment', icon: Briefcase },
+    { label: '校内新闻', href: '/#news', icon: Newspaper },
+    { label: '行事历', href: '/#calendar', icon: Calendar },
+    { label: '统考倒数', href: '/#countdown', icon: Clock },
+    { label: '招聘栏位', href: '/#recruitment', icon: Briefcase },
   ];
 
   // 菜单专区项目
   const menuItems: { id: MenuSectionId; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'about', label: '关于日新', desc: '创校历史、敬爱勤诚校训与办学理念', icon: Info },
-    { id: 'organization', label: '学校组织', desc: '行政架构、各处室执掌与家教协会', icon: Users },
-    { id: 'admission', label: '招生专区', desc: '新生报考流程、保送条件与助学金', icon: GraduationCap },
-    { id: 'board', label: '董事会', desc: '大山脚福德正神会与董事会名录', icon: Award },
-    { id: 'furtherStudy', label: '升学情报', desc: '统考受全球顶尖大学承认及保送', icon: Compass },
+    { id: 'about', label: '关于日新', desc: '校训、愿景使命与 1918 年至今的校史', icon: Info },
+    { id: 'organization', label: '学校组织', desc: '董事会、家教协会、行政单位与校友', icon: Users },
+    { id: 'admission', label: '招生专区', desc: '初一报名、国际生、插班生与收费标准', icon: GraduationCap },
+    { id: 'board', label: '董事会', desc: '第32届董事会成员名录', icon: Award },
+    { id: 'furtherStudy', label: '升学情报', desc: '校友升学去向与大学资讯', icon: Compass },
     { id: 'joinUs', label: '加入我们', desc: '教职员福利、全职招聘与发展平台', icon: Briefcase },
   ];
 
@@ -111,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Main Nav */}
       <div className="container mx-auto px-4 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand with Official Uploaded Shield Logo */}
-        <a href="#" className="flex items-center gap-3.5 group">
+        <a href="/" className="flex items-center gap-3.5 group">
           <div className="transition-transform group-hover:scale-105">
             <SchoolLogo size="md" />
           </div>

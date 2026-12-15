@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
 import { UecCountdown } from './components/UecCountdown';
@@ -11,10 +11,31 @@ import { PortalModal } from './components/PortalModal';
 import { DepartmentsModal } from './components/DepartmentsModal';
 import { MenuContentModal } from './components/MenuContentModal';
 import { Footer } from './components/Footer';
+import { AboutPage } from './pages/AboutPage';
+import { OrganizationPage } from './pages/OrganizationPage';
+import { AdmissionPage } from './pages/AdmissionPage';
 import { PortalType, MenuSectionId } from './types';
 import { PORTAL_LINKS } from './constants';
 
-export default function App() {
+export type SitePage = 'home' | 'about' | 'organization' | 'admission';
+
+// 菜单项目对应的独立页面；加入我们仍以弹窗显示
+const MENU_TARGETS: Partial<Record<MenuSectionId, string>> = {
+  about: '/about',
+  organization: '/organization',
+  board: '/organization#board',
+  admission: '/admission',
+  furtherStudy: '/admission#further-study',
+};
+
+const PAGE_TITLES: Record<SitePage, string> = {
+  home: '大山脚日新独立中学 | JIT SIN (IND) HIGH SCHOOL',
+  about: '关于日新 | 大山脚日新独立中学',
+  organization: '学校组织 | 大山脚日新独立中学',
+  admission: '招生专区 | 大山脚日新独立中学',
+};
+
+export default function App({ page = 'home' }: { page?: SitePage }) {
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [activePortal, setActivePortal] = useState<PortalType | null>(null);
   const [activeMenuSection, setActiveMenuSection] = useState<MenuSectionId | null>(null);
@@ -27,6 +48,31 @@ export default function App() {
     } else {
       setActivePortal(type);
     }
+  };
+
+  useEffect(() => {
+    document.title = PAGE_TITLES[page];
+    // 子页面的锚点（如 #board）在页面渲染后再滚动
+    if (page !== 'home' && window.location.hash) {
+      const el = document.getElementById(window.location.hash.slice(1));
+      if (el) setTimeout(() => el.scrollIntoView(), 50);
+    }
+  }, [page]);
+
+  const handleMenuSection = (section: MenuSectionId) => {
+    const target = MENU_TARGETS[section];
+    if (!target) {
+      setActiveMenuSection(section);
+      return;
+    }
+    const [path, hash] = target.split('#');
+    if (window.location.pathname.replace(/\/+$/, '') === path) {
+      const el = hash ? document.getElementById(hash) : null;
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.location.href = target;
   };
 
   const handleOpenRecruitment = () => {
@@ -42,18 +88,22 @@ export default function App() {
       <Navbar 
         onOpenAiChat={() => setIsAiOpen(true)}
         onOpenPortal={handleOpenPortal}
-        onOpenMenuSection={(section) => setActiveMenuSection(section)}
+        onOpenMenuSection={handleMenuSection}
       />
 
       {/* Hero Showcase with Direct Portal Access & Section Prompts */}
-      <HeroBanner 
+      {page === 'home' && <HeroBanner 
         onOpenAi={() => setIsAiOpen(true)}
         onOpenPortal={handleOpenPortal}
-        onOpenMenuSection={(section) => setActiveMenuSection(section)}
-      />
+        onOpenMenuSection={handleMenuSection}
+      />}
 
       {/* Main Content Hub */}
       <main className="flex-1">
+        {page === 'about' && <AboutPage />}
+        {page === 'organization' && <OrganizationPage />}
+        {page === 'admission' && <AdmissionPage />}
+        {page === 'home' && (<>
         {/* 1. UEC Unified Examination Countdown */}
         <UecCountdown />
 
@@ -68,12 +118,13 @@ export default function App() {
 
         {/* 5. Career & Staff Recruitment */}
         <RecruitmentSection />
+        </>)}
       </main>
 
       {/* Footer */}
       <Footer 
         onOpenPortal={handleOpenPortal}
-        onOpenMenuSection={(section) => setActiveMenuSection(section)}
+        onOpenMenuSection={handleMenuSection}
       />
 
       {/* AI Campus Assistant Modal */}
