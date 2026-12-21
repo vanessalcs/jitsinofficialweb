@@ -91,7 +91,7 @@ export default function LandingPage() {
                     <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-ping" />
                     <span>创立于 1918 年 · 逾百年华文教育名校</span>
                   </div>
-                  <div className="text-xs text-stone-200 tracking-wider font-semibold">校训：敬 · 爱 · 勤 · 诚</div>
+                  <div className="text-xs text-stone-200 tracking-wider font-semibold">校训：敬 · 爱 · 勤 · 朴</div>
                 </div>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold font-serif tracking-tight leading-tight mb-4 text-stone-100">
@@ -101,7 +101,7 @@ export default function LandingPage() {
                 {SCHOOL_INFO.nameEn}
               </p>
               <p className="text-stone-200 text-base sm:text-lg leading-relaxed mb-8">
-                设初中与高中，备考马来西亚华文独立中学统一考试（UEC）。秉承「敬爱勤诚」之校训，深耕母语教育与全人品格培养，设有学生宿舍。
+                设初中与高中，备考马来西亚华文独立中学统一考试（UEC）。秉承「敬爱勤朴」之校训，深耕母语教育与全人品格培养，设有学生宿舍。
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <a

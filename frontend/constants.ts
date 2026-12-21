@@ -1,9 +1,9 @@
-import { NewsItem, Facility, RecruitmentJob, CountdownConfig, PortalConfig } from './types';
+import { NewsItem, Facility, RecruitmentJob, CountdownConfig, PortalConfig, PortalType } from './types';
 
 export const SCHOOL_INFO = {
   nameZh: '大山脚日新独立中学',
   nameEn: 'JIT SIN (IND) HIGH SCHOOL',
-  motto: '敬爱勤诚',
+  motto: '敬爱勤朴',
   established: '1918',
   address: 'Jalan Aston, 14000 Bukit Mertajam, Pulau Pinang, Malaysia',
   phone: '+604-539 6023 / +604-539 9621',
@@ -80,12 +80,12 @@ export const PORTAL_LINKS: Partial<Record<PortalType, string>> = {
 export const PORTALS_DATA: PortalConfig[] = [
   {
     id: 'campus',
-    title: '智慧校园平台',
-    subtitle: 'Smart Campus e-Learning Portal',
-    description: '供在校学生、家长及教师登入之教学云端系统。查询日常功课作业、段考期考成绩单、出席请假记录及e-Class线上互动课室。',
+    title: '校园平台',
+    subtitle: 'Jit Sin Portal',
+    description: '供在校学生、家长及教师登入的校园平台：出勤、购买课本和簿册、打卡检查。',
     iconName: 'GraduationCap',
     badge: '师生与家长',
-    features: ['成绩与出勤即时查阅', '联课活动与选修课系统', '电子图书馆借阅与微课', '班级公告与亲师联络簿'],
+    features: ['出勤', '购买课本和簿册', '打卡检查'],
     loginUrlPlaceholder: 'https://jsportal.jitsin-ind.edu.my:8077/'
   },
   {
@@ -127,7 +127,7 @@ export const INITIAL_NEWS: NewsItem[] = [
     date: '2025-05-12',
     category: '校务公告',
     summary: '欢迎全马及槟威各华小应届毕业生报考，即日起开放线上及现场报名，提供奖助学金申请。',
-    content: '大山脚日新独中秉承“敬爱勤诚”校训，致力于培养具备中华文化素养与全球视野的跨时代英才。2026年度初一新生保送与入学试报名通道已正式开放。凡品学兼优或家境清寒之学生，均可申请校友会与董教总设立之助学奖学金。',
+    content: '大山脚日新独中秉承“敬爱勤朴”校训，致力于培养具备中华文化素养与全球视野的跨时代英才。2026年度初一新生保送与入学试报名通道已正式开放。凡品学兼优或家境清寒之学生，均可申请校友会与董教总设立之助学奖学金。',
     image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
     featured: true,
   },
@@ -164,6 +164,36 @@ export const INITIAL_NEWS: NewsItem[] = [
 ];
 
 export const SCHOOL_FACILITIES: Facility[] = [
+  {
+    id: 'fac-computer-lab',
+    nameZh: '电脑室',
+    nameEn: 'Computer Lab',
+    category: '教学科研',
+    description: '宽敞明亮的电脑室，学生每人一台一体式电脑，座位整齐编号，配备投影设备与冷气空调，适合信息科技课程、电脑实习与上机练习。',
+    features: ['一人一机一体式电脑', '座位编号，管理有序', '天花板投影设备', '冷气空调环境'],
+    image: '/facilities/computer-lab.jpg',
+    location: '校园内'
+  },
+  {
+    id: 'fac-clock-tower',
+    nameZh: '钟楼',
+    nameEn: 'Clock Tower',
+    category: '历史文化',
+    description: '钟楼是日新独中最具代表性的建筑之一，楼前广场铺设红砖，旁立国旗与州旗，楼上标示「日新中学 JIT SIN HIGH SCHOOL 1959」，见证学校的发展历程。',
+    features: ['校园地标建筑', '楼上标示 1959', '红砖广场', '典礼与集会场地'],
+    image: '/facilities/clock-tower.jpg',
+    location: '校园内'
+  },
+  {
+    id: 'fac-huai-de-hall',
+    nameZh: '怀德堂',
+    nameEn: 'Huai De Hall',
+    category: '历史文化',
+    description: '怀德堂是学校的礼堂，建筑外墙标示「怀德堂 1961」，前方为开阔的草场与绿树，背靠青山，是学校举行集会、典礼与活动的重要场所。',
+    features: ['建于 1961 年', '学校礼堂', '前方开阔草场', '青山环绕'],
+    image: '/facilities/huai-de-hall.jpg',
+    location: '校园内'
+  },
   {
     id: 'fac-1',
     nameZh: '现代化智慧数字图书馆',
@@ -256,96 +286,70 @@ export const SCHOOL_FACILITIES: Facility[] = [
 
 export const RECRUITMENT_LIST: RecruitmentJob[] = [
   {
-    id: 'job-1',
-    title: '高中物理 / 化学科全职教师 (Physics / Chemistry Teacher)',
-    department: '理科教学教研组',
-    type: '全职 (Full-time)',
-    urgent: true,
-    requirements: [
-      '持有大学相关专业本科或硕士文凭（理学士/教育学优先）',
-      '熟悉董总华文独中高中理科统考大纲及实验操作',
-      '具教育热诚，良好的师德、责任心与班级沟通协调能力',
-      '具有统考或IGCSE/STPM教学经验者优先录用'
-    ],
-    responsibilities: [
-      '负责高中理化科课程授课及实验课安全指导',
-      '配合教务处规划段考、期考出题与阅卷工作',
-      '担任班主任或联课课外活动顾问老师',
-      '积极参与校内外教学观摩与专业技能培训'
-    ],
-    deadline: '2025-07-31'
-  },
-  {
-    id: 'job-2',
-    title: '初/高中英语专任教师 (English Language Teacher)',
-    department: '英文教研组',
-    type: '全职 (Full-time)',
-    urgent: true,
-    requirements: [
-      '英语语言学、英语教育（TESL/TEFL）或相关领域大学学士学位',
-      '优异的英语口语与书面表达能力，具备启发式教学思维',
-      '善于运用多媒体教学激发学生英文口语与思辨兴趣',
-      '具备剑桥国际英语或雅思相关备考辅导经验更佳'
-    ],
-    responsibilities: [
-      '承担各年级日常英语教学及听力口语实训',
-      '参与统考英语与CEFR标准衔接教材研发',
-      '协助筹备校园英语周及辩论演讲培训'
-    ],
-    deadline: '2025-08-15'
-  },
-  {
-    id: 'job-3',
-    title: '资讯科技与编程创客教师 (IT & Computer Science Teacher)',
-    department: '电脑资讯组',
+    id: 'job-counselor',
+    title: '辅导教师',
+    department: '教师招聘',
     type: '全职 (Full-time)',
     urgent: false,
     requirements: [
-      '计算机科学、软件工程、人工智能或相关信息科技专业学位',
-      '熟练掌握 Python, C++, HTML/JS 等基础编程语言与算法教学',
-      '有带领学生参与机器人竞赛（如VEX/RoboRave）经验者优先考虑'
+      '具辅导、心理学或相关系大学学士学位。',
+      '具备良好的聆听、沟通与协调能力，能协助学生处理情绪、学习及人际关系问题。',
+      '重视学生隐私，具责任感及耐心；有学校辅导工作经验者优先考虑。',
+      '对教育工作充满热忱，工作态度积极主动，具良好的问题处理能力。',
+      '能独立备课、管理课堂秩序，并配合学校教学安排。'
     ],
-    responsibilities: [
-      '教授初中电脑常识及高中资讯科技选修课程',
-      '指导AI创客社团与程序设计竞赛队训练',
-      '协同维护校内智能教学平台及教学系统'
-    ],
-    deadline: '2025-08-31'
+    responsibilities: [],
+    deadline: ''
   },
   {
-    id: 'job-4',
-    title: '全职学生心理辅导老师 (Student Counselor)',
-    department: '辅导处',
+    id: 'job-computer-teacher',
+    title: '电脑教师（两位）',
+    department: '教师招聘',
     type: '全职 (Full-time)',
     urgent: false,
     requirements: [
-      '心理咨询、临床心理学、教育辅导等相关学系毕业',
-      '具备马来西亚注册辅导员资格（K.B.; P.A.）优先',
-      '耐心、善于倾听，具备青春期青少年心理危机干预能力'
+      '具备电脑科学、资讯科技或相关领域专业知识及教学能力。',
+      '熟悉编程基础、办公软件及数码应用，能指导学生进行实作学习。',
+      '具电脑科教学、程式设计或相关教学活动指导经验者优先考虑。',
+      '具相关科系大学学士学位，对教育工作充满热忱。',
+      '工作态度积极主动，具责任感、耐心及良好的问题处理能力。',
+      '能独立备课、管理课堂秩序，并配合学校教学安排。'
     ],
-    responsibilities: [
-      '开展个别学生学业心理与情绪心理咨询辅导',
-      '组织生涯规划讲座与升学辅导指导',
-      '定期举办亲子教育工作坊与心理健康宣导'
-    ],
-    deadline: '2025-07-15'
+    responsibilities: [],
+    deadline: ''
   },
   {
-    id: 'job-5',
-    title: '宿舍全职生活辅导教官 / 舍监 (Hostel Warden / Boarding Supervisor)',
-    department: '宿舍管理处',
+    id: 'job-hostel-assistant',
+    title: '宿舍助理（男女各一位）',
+    department: '职员招聘',
     type: '全职 (Full-time)',
     urgent: false,
     requirements: [
-      '高中或大专以上学历，品行端正，生活作风严谨',
-      '具备爱心、耐心及良好的组织纪律观念',
-      '需常住学校宿舍，具备基础急救常识（拥有急救证书者优先）'
+      '至少拥有统考 (UEC) 或 SPM 文凭。',
+      '具备基本电脑操作能力。',
+      '能掌握三语（华语、英语、马来语）者优先考虑。',
+      '工作态度积极主动、细心负责，具耐心、良好的沟通协调及问题处理能力。',
+      '能独立完成工作，配合团队及学校相关工作安排，并按时完成任务。'
     ],
     responsibilities: [
-      '督导寄宿生日常作息、就寝秩序、晚自习与个人内务卫生',
-      '处理寄宿生突发伤病及日常就医照料',
-      '协助宿舍委员会策划宿舍文娱与体育联谊活动'
+      '负责协助管理宿舍事务及照顾住宿生生活起居。'
     ],
-    deadline: '2025-08-20'
+    deadline: ''
+  },
+  {
+    id: 'job-school-worker',
+    title: '校工',
+    department: '职员招聘',
+    type: '全职 (Full-time)',
+    urgent: false,
+    requirements: [
+      '具相关工作经验者优先考虑。',
+      '工作态度积极主动、细心负责，具耐心、良好的沟通协调及问题处理能力。',
+      '能独立完成工作，配合团队及学校相关工作安排，并按时完成任务。'
+    ],
+    responsibilities: [
+      '负责校园清洁、环境整理及校方安排的相关工作。'
+    ],
+    deadline: ''
   }
 ];

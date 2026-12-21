@@ -3,7 +3,7 @@ import { INITIAL_NEWS } from '../constants';
 import { NewsItem } from '../types';
 import { subscribeToNews } from '../services/firebaseService';
 import { SchoolLogo } from './SchoolLogo';
-import { Newspaper, Calendar, ArrowRight, Tag, X, Share2, BookmarkCheck } from 'lucide-react';
+import { Newspaper, Calendar, ArrowRight, Tag, X, Share2, BookmarkCheck, ExternalLink } from 'lucide-react';
 
 export const NewsSection: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('全部');
@@ -23,13 +23,13 @@ export const NewsSection: React.FC = () => {
     : allNews.filter(n => n.category === selectedCategory);
 
   return (
-    <section id="news" className="py-16 bg-white">
-      <div className="container mx-auto px-4 lg:px-8">
+    <section id="news" className="relative overflow-hidden pt-16 bg-white">
+      <div className="relative container mx-auto px-4 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-jitsin-red text-xs font-bold tracking-wider uppercase mb-2">
+            <div className="inline-flex items-center gap-1.5 text-jitsin-blue text-xs font-bold tracking-wider uppercase mb-2">
               <Newspaper className="w-4 h-4" />
               <span>Campus News & Updates</span>
             </div>
@@ -60,7 +60,7 @@ export const NewsSection: React.FC = () => {
         </div>
 
         {filteredNews.length === 0 && (
-          <div className="text-center text-sm text-stone-500 py-12 bg-stone-50 rounded-2xl border border-stone-200">
+          <div className="text-center text-sm text-stone-500 py-12 bg-white/60 backdrop-blur-[1px] rounded-2xl border border-stone-200">
             暂无相关新闻，敬请期待。
           </div>
         )}
@@ -168,6 +168,33 @@ export const NewsSection: React.FC = () => {
                   <p className="whitespace-pre-line">{activeNews.content}</p>
                 </div>
 
+                {activeNews.facebookUrl && (
+                  <div className="mt-6">
+                    <div className="flex justify-center overflow-hidden rounded-xl bg-stone-50 border border-stone-200">
+                      <iframe
+                        title="Facebook 帖子"
+                        src={`https://www.facebook.com/plugins/post.php?href=${encodeURIComponent(activeNews.facebookUrl)}&show_text=true&width=500`}
+                        width="500"
+                        height="500"
+                        style={{ border: 'none', overflow: 'hidden', maxWidth: '100%' }}
+                        scrolling="no"
+                        loading="lazy"
+                        allow="encrypted-media; picture-in-picture; web-share"
+                        referrerPolicy="origin-when-cross-origin"
+                      />
+                    </div>
+                    <a
+                      href={activeNews.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1877F2] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      在 Facebook 查看
+                    </a>
+                  </div>
+                )}
+
                 <div className="mt-8 pt-6 border-t border-stone-200 flex items-center justify-between">
                   <span className="text-xs text-stone-400">大山脚日新独立中学 宣</span>
                   <button
@@ -182,6 +209,20 @@ export const NewsSection: React.FC = () => {
           </div>
         )}
 
+      </div>
+
+      {/* Campus illustration band, faded into the page */}
+      <div className="mt-6 flex justify-center pointer-events-none" aria-hidden="true">
+        <img
+          src="/campus-illustration.jpg"
+          alt=""
+          loading="lazy"
+          className="w-full max-w-3xl h-auto mix-blend-multiply select-none"
+          style={{
+            WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%)',
+            maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%)',
+          }}
+        />
       </div>
     </section>
   );

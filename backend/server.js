@@ -428,7 +428,7 @@ async function getAccessToken(res) {
         message: 'Google Cloud Application Default Credentials not found or invalid. Please run "gcloud auth application-default login" and try again.',
       });
     } else {
-      res.status(500).json({ error: `Authentication failed: ${error.message}` });
+      res.status(500).json({ error: 'Authentication failed' });
     }
     return null;
   }
@@ -602,7 +602,8 @@ app.post('/api-proxy', async (req, res) => {
   } catch (error) {
     console.error(`[Node Proxy] Error proxying request for ${apiClient.name}`);
     console.error(error)
-    res.status(500).json({ error: error });
+    // Details stay in the server log; never send internal error objects to the browser.
+    if (!res.headersSent) res.status(500).json({ error: 'Internal proxy error' });
   }
 });
 
@@ -611,7 +612,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIST = process?.env?.FRONTEND_DIST || path.resolve(__dirname, '../frontend/dist');
 if (fs.existsSync(path.join(FRONTEND_DIST, 'index.html'))) {
   app.use(express.static(FRONTEND_DIST));
-  app.get('/{*splat}', (req, res) => res.sendFile(path.join(FRONTEND_DIST, 'index.html')));
+  // Only the site's real pages get index.html; any other URL is a genuine 404 (same routes as frontend/index.tsx).
+  const SPA_ROUTES = new Set(['', '/about', '/organization', '/admission', '/admin', '/landing']);
+  app.get('/{*splat}', (req, res) => {
+    const p = req.path.replace(/\/+$/, '');
+    const isPage = SPA_ROUTES.has(p) || p.startsWith('/admin/') || p.startsWith('/landing/');
+    if (isPage) return res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
+    res.status(404).type('html').send('<!doctype html><meta charset="utf-8"><title>404</title><p>Page not found. <a href="/">Back to the home page</a></p>');
+  });
 }
 
 app.listen(PORT, API_BACKEND_HOST, () => {

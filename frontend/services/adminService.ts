@@ -165,6 +165,19 @@ export async function getDocumentUrl(path: string): Promise<string> {
   return getDownloadURL(storageRef(storage, path));
 }
 
+/** Permanently removes one uploaded file (e.g. an unwanted resume) and takes it off the application record. */
+export async function deleteApplicationDocument(app: AdminApplication, file: ApplicationDocument): Promise<void> {
+  try {
+    await deleteObject(storageRef(storage, file.path));
+  } catch (err: any) {
+    // An already-missing file must not block removing it from the record.
+    if (err?.code !== 'storage/object-not-found') throw err;
+  }
+  await updateDoc(doc(db, 'job_applications', app.id), {
+    documents: app.documents.filter((d) => d.path !== file.path),
+  });
+}
+
 /** Permanently removes the applicant's files first, then the record (personal-data deletion on request). */
 export async function deleteApplication(app: AdminApplication): Promise<void> {
   for (const d of app.documents) {
@@ -190,6 +203,7 @@ export interface NewsInput {
   content: string;
   image: string;
   imagePath?: string;
+  facebookUrl?: string;
   featured: boolean;
   published: boolean;
 }
@@ -236,7 +250,7 @@ export async function saveNews(n: NewsInput): Promise<void> {
   const { id, ...data } = n;
   await setDoc(
     doc(db, 'news', id),
-    { ...data, imagePath: data.imagePath || '', updatedAt: serverTimestamp() },
+    { ...data, imagePath: data.imagePath || '', facebookUrl: data.facebookUrl || '', updatedAt: serverTimestamp() },
     { merge: true }
   );
 }

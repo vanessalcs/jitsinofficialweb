@@ -1,3 +1,4 @@
+import './index.css';
 import './vertex-ai-proxy-interceptor.js';
 import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';

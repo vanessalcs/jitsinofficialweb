@@ -7,6 +7,7 @@ export interface NewsItem {
   content: string;
   image: string;
   featured?: boolean;
+  facebookUrl?: string;
 }
 
 export type CalendarEventType = 'exam' | 'holiday' | 'activity' | 'meeting';

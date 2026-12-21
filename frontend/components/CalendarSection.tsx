@@ -41,6 +41,7 @@ export const CalendarSection: React.FC = () => {
   const [type, setType] = useState<CalendarEventType | 'all'>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [query, setQuery] = useState('');
+  const [selectedIso, setSelectedIso] = useState<string | null>(null); // day tapped on the phone grid
 
   const events = CALENDAR_EVENTS.filter((e) => type === 'all' || e.type === type);
 
@@ -69,6 +70,188 @@ export const CalendarSection: React.FC = () => {
     >
       <Icon className="w-4 h-4" />
     </button>
+  );
+
+  // The month grid and the event list sit side by side while browsing a month; searching or list view uses the list alone.
+  const sideBySide = view === 'grid' && !keyword;
+
+  // Phone version: a compact grid that fits the screen (a dot per event type); tap a day to read its events.
+  const DOT: Record<CalendarEventType, string> = {
+    exam: 'bg-red-500',
+    holiday: 'bg-emerald-500',
+    activity: 'bg-amber-500',
+    meeting: 'bg-blue-500',
+  };
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`; // local date, not UTC
+  const selectedInMonth = selectedIso && selectedIso >= monthStart && selectedIso <= monthEnd ? selectedIso : null;
+  const selectedEvents = selectedInMonth ? events.filter((e) => fallsOn(e, selectedInMonth)) : [];
+
+  const compactGrid = (
+    <div className="md:hidden bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-[11px] font-bold text-stone-600 py-2">
+        {WEEKDAYS.map((d, i) => (
+          <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>{d}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-px bg-stone-100">
+        {Array.from({ length: leadingBlanks }, (_, i) => (
+          <div key={`cblank-${i}`} className="bg-stone-50" />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const day = i + 1;
+          const iso = toIso(month, day);
+          const dayEvents = events.filter((e) => fallsOn(e, iso));
+          const kinds = Array.from(new Set(dayEvents.map((e) => e.type)));
+          const isSelected = selectedInMonth === iso;
+          return (
+            <button
+              key={day}
+              type="button"
+              onClick={() => setSelectedIso(isSelected ? null : iso)}
+              aria-label={`${month + 1}月${day}日，${dayEvents.length} 项日程`}
+              aria-pressed={isSelected}
+              className={`min-h-[52px] flex flex-col items-center gap-1 py-1.5 ${isSelected ? 'bg-amber-50' : 'bg-white'}`}
+            >
+              <span
+                className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold ${
+                  isSelected
+                    ? 'bg-jitsin-red text-white'
+                    : iso === todayIso
+                      ? 'ring-1 ring-jitsin-red text-jitsin-red'
+                      : 'text-stone-800'
+                }`}
+              >
+                {day}
+              </span>
+              <span className="flex items-center gap-0.5 h-1.5">
+                {kinds.map((k) => (
+                  <span key={k} className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+        {Array.from({ length: (7 - ((leadingBlanks + daysInMonth) % 7)) % 7 }, (_, i) => (
+          <div key={`ctail-${i}`} className="bg-stone-50" />
+        ))}
+      </div>
+
+      <div className="px-3 py-2 border-t border-stone-200 flex flex-wrap gap-x-3 gap-y-1">
+        {(Object.keys(TYPES) as CalendarEventType[]).map((k) => (
+          <span key={k} className="flex items-center gap-1 text-[10px] text-stone-500">
+            <span className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />
+            {TYPES[k].label}
+          </span>
+        ))}
+      </div>
+
+      <div className="px-4 py-3 border-t border-stone-200 bg-stone-50/60">
+        {selectedInMonth ? (
+          <>
+            <div className="text-xs font-bold text-stone-800 mb-1.5">
+              {month + 1}月{Number(selectedInMonth.slice(8))}日 · {selectedEvents.length} 项日程
+            </div>
+            {selectedEvents.length === 0 ? (
+              <p className="text-xs text-stone-500">这一天没有日程。</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {selectedEvents.map((e) => (
+                  <li key={e.id} className="flex items-start justify-between gap-2">
+                    <span className="text-sm text-stone-900 leading-snug">{e.title}</span>
+                    <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${TYPES[e.type].badge}`}>
+                      {TYPES[e.type].label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-stone-500">点击日期，查看当天日程。</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const monthGrid = (
+    <div className="hidden md:block bg-white rounded-2xl border border-stone-200 shadow-sm overflow-x-auto">
+      <div className="min-w-[640px]">
+        <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-600 py-2.5">
+          {WEEKDAYS.map((d, i) => (
+            <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>星期{d}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-px bg-stone-100">
+          {Array.from({ length: leadingBlanks }, (_, i) => (
+            <div key={`blank-${i}`} className="bg-stone-50" />
+          ))}
+          {Array.from({ length: daysInMonth }, (_, i) => {
+            const day = i + 1;
+            return (
+              <div key={day} className="bg-white min-h-[96px] min-w-0 p-1.5">
+                <div className="text-xs font-bold text-stone-800 mb-1">{day}</div>
+                <div className="space-y-1">
+                  {events.filter((e) => fallsOn(e, toIso(month, day))).map((e) => (
+                    <div
+                      key={e.id}
+                      title={`${dateLabel(e)} ${e.title}`}
+                      className={`text-[10px] font-semibold leading-tight px-1 py-0.5 rounded border line-clamp-2 ${TYPES[e.type].badge}`}
+                    >
+                      {e.title}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {Array.from({ length: (7 - ((leadingBlanks + daysInMonth) % 7)) % 7 }, (_, i) => (
+            <div key={`tail-${i}`} className="bg-stone-50" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const eventList = (
+    <div className={sideBySide ? 'xl:sticky xl:top-24' : ''}>
+      <h3 className="font-bold text-stone-900 text-sm mb-3">
+        {keyword ? '全年搜索结果' : `${MONTHS[month]}全部日程`}（{listed.length} 项）
+      </h3>
+      {listed.length === 0 ? (
+        <p className="bg-white rounded-2xl p-8 text-center border border-stone-200 text-sm text-stone-500">
+          没有符合条件的日程。
+        </p>
+      ) : (
+        <ul
+          className={`bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 ${
+            sideBySide ? 'xl:max-h-[calc(100vh-9rem)] xl:overflow-y-auto' : ''
+          }`}
+        >
+          {listed.map((e) =>
+            sideBySide ? (
+              <li key={e.id} className="px-4 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-stone-700 tabular-nums">{dateLabel(e)}</span>
+                  <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${TYPES[e.type].badge}`}>
+                    {TYPES[e.type].label}
+                  </span>
+                </div>
+                <div className="text-sm text-stone-900 mt-0.5 leading-snug">{e.title}</div>
+              </li>
+            ) : (
+              <li key={e.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+                <span className="w-28 shrink-0 text-xs font-bold text-stone-700 tabular-nums">{dateLabel(e)}</span>
+                <span className="flex-1 min-w-[60%] sm:min-w-0 text-sm text-stone-900">{e.title}</span>
+                <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${TYPES[e.type].badge}`}>
+                  {TYPES[e.type].label}
+                </span>
+              </li>
+            )
+          )}
+        </ul>
+      )}
+    </div>
   );
 
   return (
@@ -162,66 +345,15 @@ export const CalendarSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Month grid */}
-        {view === 'grid' && !keyword && (
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-x-auto mb-6">
-            <div className="min-w-[640px]">
-              <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-600 py-2.5">
-                {WEEKDAYS.map((d, i) => (
-                  <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>星期{d}</div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7 gap-px bg-stone-100">
-                {Array.from({ length: leadingBlanks }, (_, i) => (
-                  <div key={`blank-${i}`} className="bg-stone-50" />
-                ))}
-                {Array.from({ length: daysInMonth }, (_, i) => {
-                  const day = i + 1;
-                  return (
-                    <div key={day} className="bg-white min-h-[96px] min-w-0 p-1.5">
-                      <div className="text-xs font-bold text-stone-800 mb-1">{day}</div>
-                      <div className="space-y-1">
-                        {events.filter((e) => fallsOn(e, toIso(month, day))).map((e) => (
-                          <div
-                            key={e.id}
-                            title={`${dateLabel(e)} ${e.title}`}
-                            className={`text-[10px] font-semibold leading-tight px-1 py-0.5 rounded border line-clamp-2 ${TYPES[e.type].badge}`}
-                          >
-                            {e.title}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-                {Array.from({ length: (7 - ((leadingBlanks + daysInMonth) % 7)) % 7 }, (_, i) => (
-                  <div key={`tail-${i}`} className="bg-stone-50" />
-                ))}
-              </div>
-            </div>
+        {/* Month grid with the event list beside it (below it on screens narrower than xl) */}
+        {sideBySide ? (
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
+            {monthGrid}
+            {compactGrid}
+            {eventList}
           </div>
-        )}
-
-        {/* Event list */}
-        <h3 className="font-bold text-stone-900 text-sm mb-3">
-          {keyword ? '全年搜索结果' : `${MONTHS[month]}全部日程`}（{listed.length} 项）
-        </h3>
-        {listed.length === 0 ? (
-          <p className="bg-white rounded-2xl p-8 text-center border border-stone-200 text-sm text-stone-500">
-            没有符合条件的日程。
-          </p>
         ) : (
-          <ul className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100">
-            {listed.map((e) => (
-              <li key={e.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-                <span className="w-28 shrink-0 text-xs font-bold text-stone-700 tabular-nums">{dateLabel(e)}</span>
-                <span className="flex-1 min-w-[60%] sm:min-w-0 text-sm text-stone-900">{e.title}</span>
-                <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${TYPES[e.type].badge}`}>
-                  {TYPES[e.type].label}
-                </span>
-              </li>
-            ))}
-          </ul>
+          eventList
         )}
       </div>
     </section>

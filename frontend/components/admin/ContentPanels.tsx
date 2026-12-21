@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, X, ImagePlus } from 'lucide-react';
 import { INITIAL_NEWS } from '../../constants';
-import { NEWS_CATEGORIES } from '../../services/firebaseService';
+import { NEWS_CATEGORIES, cleanFacebookUrl } from '../../services/firebaseService';
 import {
   AdminNews,
   NewsInput,
@@ -200,7 +200,10 @@ function NewsForm({ value, onCancel, onSaved }: { value: NewsInput; onCancel: ()
       const url = image.trim();
       if (url && !url.toLowerCase().startsWith('https://')) throw new Error('图片网址必须以 https:// 开头。');
       if (url.length > 1000) throw new Error('图片网址太长（上限 1000 字符），请改为上传图片文件。');
-      await saveNews({ ...v, title: v.title.trim(), image: url, imagePath });
+      const fb = (v.facebookUrl || '').trim();
+      const cleanFb = cleanFacebookUrl(fb);
+      if (fb && !cleanFb) throw new Error('Facebook 链接必须是以 https:// 开头的 facebook.com 帖子网址。');
+      await saveNews({ ...v, title: v.title.trim(), image: url, imagePath, facebookUrl: cleanFb });
       onSaved();
     } catch (e2: any) {
       setErr('保存失败：' + (e2?.message || e2));
@@ -247,6 +250,20 @@ function NewsForm({ value, onCancel, onSaved }: { value: NewsInput; onCancel: ()
         <div>
           <label className="text-xs text-stone-500">正文（换行会保留）</label>
           <textarea rows={8} maxLength={20000} value={v.content} onChange={(e) => setV({ ...v, content: e.target.value })} className={inputCls} />
+        </div>
+
+        <div>
+          <label className="text-xs text-stone-500">Facebook 帖子链接（可选）</label>
+          <input
+            type="url"
+            placeholder="https://www.facebook.com/…/posts/…"
+            value={v.facebookUrl || ''}
+            onChange={(e) => setV({ ...v, facebookUrl: e.target.value })}
+            className={inputCls}
+          />
+          <p className="text-[11px] text-stone-400 mt-1">
+            粘贴公开帖子的网址，新闻详情会显示该帖子并提供“在 Facebook 查看”按钮。帖子必须是公开的；标题、摘要、日期仍需在上面填写。
+          </p>
         </div>
 
         <div>

@@ -35,10 +35,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           backgroundImage: `url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1600&q=80')`
         }}
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-jitsin-deepred/95 via-stone-900/90 to-stone-950/95" />
+      <div className="absolute inset-0 bg-gradient-to-r from-jitsin-deepred/95 via-stone-900/90 to-jitsin-deepblue/95" />
 
       {/* Traditional Pattern Glow */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-jitsin-blue/30 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-jitsin-crimson/30 blur-3xl pointer-events-none" />
 
       <div className="relative container mx-auto px-4 lg:px-8 py-14 sm:py-20">
@@ -59,7 +59,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   <span>创立于 1918 年 · 逾百年华文教育名校</span>
                 </div>
                 <div className="text-xs text-stone-300 tracking-wider font-semibold">
-                  校训：敬 · 爱 · 勤 · 诚
+                  校训：敬 · 爱 · 勤 · 朴
                 </div>
               </div>
             </div>
@@ -72,7 +72,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </p>
 
             <p className="text-stone-300 text-base sm:text-lg leading-relaxed mb-8 max-w-2xl font-normal">
-              秉承「敬爱勤诚」之校训，深耕母语教育与全人品格培养。
+              秉承「敬爱勤朴」之校训，深耕母语教育与全人品格培养。
               日新独中融汇中华传统文化底蕴与当代STEAM科技设备，为莘莘学子构筑通往全球顶尖学府与卓越人生的坚实桥梁。
             </p>
 
@@ -126,9 +126,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   </div>
                   <div>
                     <h4 className="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">
-                      智慧校园平台 (e-Learning)
+                      校园平台 Jit Sin Portal
                     </h4>
-                    <p className="text-[11px] text-stone-400">学生作业、成绩单、电子联络簿与出勤</p>
+                    <p className="text-[11px] text-stone-400">出勤、购买课本和簿册、打卡检查</p>
                   </div>
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-stone-500 group-hover:text-amber-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

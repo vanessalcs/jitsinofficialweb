@@ -19,7 +19,7 @@ import {
 import { SchoolLogo } from '../SchoolLogo';
 import { NewsPanel } from './ContentPanels';
 import { RECRUITMENT_LIST } from '../../constants';
-import { subscribeToVacancies, PublicVacancy } from '../../services/firebaseService';
+import { subscribeToVacancies, PublicVacancy, ApplicationDocument } from '../../services/firebaseService';
 import {
   ADMIN_EMAIL_DOMAIN,
   AdminAccess,
@@ -29,6 +29,7 @@ import {
   adminSignIn,
   adminSignOut,
   deleteApplication,
+  deleteApplicationDocument,
   deleteVacancy,
   getAdminAccess,
   getDocumentUrl,
@@ -292,6 +293,9 @@ function ApplicationsPanel() {
   const [statusFilter, setStatusFilter] = useState<'' | ApplicationStatus>('');
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
+  const [actionMsg, setActionMsg] = useState('');
 
   useEffect(() => subscribeToApplications(setItems, (e) => setError(e.message)), []);
   useEffect(() => subscribeToVacancies(setVacancies), []);
@@ -317,6 +321,53 @@ function ApplicationsPanel() {
   }, [items, jobFilter, statusFilter, search]);
 
   const open = (items || []).find((a) => a.id === openId) || null;
+
+  // Only candidates currently visible (after filters) count as selected.
+  const selectedInView = filtered.filter((a) => selected.has(a.id));
+  const allSelected = filtered.length > 0 && selectedInView.length === filtered.length;
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) filtered.forEach((a) => next.delete(a.id));
+      else filtered.forEach((a) => next.add(a.id));
+      return next;
+    });
+
+  const removeMany = async (list: AdminApplication[]) => {
+    if (list.length === 0 || deleting) return;
+    const label = list.length === 1 ? '「' + list[0].applicantName + '」' : '所选的 ' + list.length + ' 位应聘者';
+    if (!window.confirm('确定永久删除' + label + '的应聘资料及其全部附件吗？\n此操作无法恢复。')) return;
+    setDeleting(true);
+    setActionMsg('');
+    const done = new Set<string>();
+    const failed: string[] = [];
+    for (const a of list) {
+      try {
+        await deleteApplication(a);
+        done.add(a.id);
+      } catch {
+        failed.push(a.applicantName);
+      }
+    }
+    setSelected((prev) => {
+      const next = new Set(prev);
+      done.forEach((id) => next.delete(id));
+      return next;
+    });
+    if (openId && done.has(openId)) setOpenId(null);
+    setActionMsg(
+      (done.size ? '已删除 ' + done.size + ' 位。' : '') + (failed.length ? '删除失败：' + failed.join('、') : '')
+    );
+    setDeleting(false);
+  };
 
   if (error) {
     return <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-4">无法读取应聘资料：{error}</div>;
@@ -363,7 +414,18 @@ function ApplicationsPanel() {
           <FileDown className="w-4 h-4" />
           导出 CSV（{filtered.length}）
         </button>
+        {selectedInView.length > 0 && (
+          <button
+            onClick={() => removeMany(selectedInView)}
+            disabled={deleting}
+            className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold flex items-center gap-1.5 hover:bg-red-700 disabled:opacity-50"
+          >
+            <Trash2 className="w-4 h-4" />
+            {deleting ? '删除中…' : '删除所选（' + selectedInView.length + '）'}
+          </button>
+        )}
       </div>
+      {actionMsg && <div className="text-xs text-stone-600">{actionMsg}</div>}
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         {filtered.length === 0 ? (
@@ -374,11 +436,21 @@ function ApplicationsPanel() {
           <table className="w-full text-sm">
             <thead className="bg-stone-50 text-xs text-stone-500 text-left">
               <tr>
+                <th className="pl-4 pr-2 py-2.5 w-8">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    aria-label="全选"
+                    className="w-4 h-4 accent-red-700"
+                  />
+                </th>
                 <th className="px-4 py-2.5 font-semibold">提交时间</th>
                 <th className="px-4 py-2.5 font-semibold">姓名</th>
                 <th className="px-4 py-2.5 font-semibold hidden md:table-cell">应聘职位</th>
                 <th className="px-4 py-2.5 font-semibold">附件</th>
                 <th className="px-4 py-2.5 font-semibold">状态</th>
+                <th className="px-4 py-2.5 font-semibold text-right">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -388,6 +460,15 @@ function ApplicationsPanel() {
                   onClick={() => setOpenId(a.id)}
                   className="border-t border-stone-100 hover:bg-amber-50/50 cursor-pointer"
                 >
+                  <td className="pl-4 pr-2 py-3" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(a.id)}
+                      onChange={() => toggleOne(a.id)}
+                      aria-label={'选择 ' + a.applicantName}
+                      className="w-4 h-4 accent-red-700"
+                    />
+                  </td>
                   <td className="px-4 py-3 whitespace-nowrap text-stone-500">{fmtDate(a.createdAt)}</td>
                   <td className="px-4 py-3 font-semibold">{a.applicantName}</td>
                   <td className="px-4 py-3 hidden md:table-cell text-stone-600 max-w-[320px] truncate">{a.jobTitle}</td>
@@ -405,6 +486,20 @@ function ApplicationsPanel() {
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_STYLE[a.status]}`}>
                       {STATUS_LABEL[a.status]}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeMany([a]);
+                      }}
+                      disabled={deleting}
+                      title="永久删除此应聘者"
+                      aria-label={'删除 ' + a.applicantName}
+                      className="p-1.5 rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-40"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -471,6 +566,19 @@ function ApplicationDetail({ app, onClose }: { app: AdminApplication; onClose: (
     }
   };
 
+  const removeFile = async (d: ApplicationDocument) => {
+    if (!window.confirm('确定永久删除文件「' + d.name + '」吗？\n此操作无法恢复。')) return;
+    setBusy('del:' + d.path);
+    setMsg('');
+    try {
+      await deleteApplicationDocument(app, d);
+      setMsg('文件已删除');
+    } catch (e: any) {
+      setMsg('删除文件失败：' + (e?.message || e));
+    }
+    setBusy('');
+  };
+
   const Row = ({ label, value }: { label: string; value: string }) => (
     <div>
       <div className="text-[11px] text-stone-500">{label}</div>
@@ -517,14 +625,25 @@ function ApplicationDetail({ app, onClose }: { app: AdminApplication; onClose: (
                     <span className="text-sm truncate">{d.name}</span>
                     <span className="text-[11px] text-stone-400 flex-shrink-0">{fmtSize(d.size)}</span>
                   </div>
-                  <button
-                    onClick={() => openDoc(d.path)}
-                    disabled={busy === d.path}
-                    className="text-xs font-semibold text-jitsin-red flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    {busy === d.path ? '打开中…' : '打开'}
-                  </button>
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <button
+                      onClick={() => openDoc(d.path)}
+                      disabled={busy === d.path}
+                      className="text-xs font-semibold text-jitsin-red flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {busy === d.path ? '打开中…' : '打开'}
+                    </button>
+                    <button
+                      onClick={() => removeFile(d)}
+                      disabled={!!busy}
+                      title="永久删除此文件"
+                      className="text-xs font-semibold text-red-700 flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      {busy === 'del:' + d.path ? '删除中…' : '删除'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -550,10 +669,10 @@ function ApplicationDetail({ app, onClose }: { app: AdminApplication; onClose: (
             <button
               onClick={remove}
               disabled={!!busy}
-              className="text-xs text-red-700 hover:underline flex items-center gap-1 disabled:opacity-50"
+              className="px-3 py-2 rounded-xl border border-red-300 text-red-700 text-xs font-semibold hover:bg-red-50 flex items-center gap-1.5 disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              永久删除
+              {busy === 'delete' ? '删除中…' : '删除此应聘者'}
             </button>
             <div className="flex items-center gap-3">
               {msg && <span className="text-xs text-stone-500">{msg}</span>}

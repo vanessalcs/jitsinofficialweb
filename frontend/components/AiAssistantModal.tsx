@@ -13,6 +13,31 @@ interface ChatMessage {
   text: string;
 }
 
+// Turns web addresses in the assistant's reply into clickable links. Only this site's own pages are linked
+// (the reply is AI text, so other addresses stay plain text); no HTML is ever injected.
+function renderWithLinks(text: string): React.ReactNode[] {
+  return text.split(/(https?:\/\/[^\s<>()（）]+)/g).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const url = part.replace(/[.,;:!?。，；：！？、]+$/, '');
+    const tail = part.slice(url.length);
+    let sameSite = false;
+    try {
+      sameSite = new URL(url).origin === window.location.origin;
+    } catch {
+      sameSite = false;
+    }
+    if (!sameSite) return part;
+    return (
+      <React.Fragment key={i}>
+        <a href={url} className="text-jitsin-red underline break-all">
+          {url}
+        </a>
+        {tail}
+      </React.Fragment>
+    );
+  });
+}
+
 export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({ isOpen, onClose }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -120,7 +145,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({ isOpen, onCl
                     : 'bg-white text-stone-800 border border-stone-200 rounded-tl-none font-sans'
                 }`}
               >
-                {m.text}
+                {m.role === 'assistant' ? renderWithLinks(m.text) : m.text}
               </div>
 
               {m.role === 'user' && (

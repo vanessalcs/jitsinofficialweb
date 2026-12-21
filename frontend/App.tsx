@@ -6,6 +6,7 @@ import { NewsSection } from './components/NewsSection';
 import { CalendarSection } from './components/CalendarSection';
 import { FacilitiesSection } from './components/FacilitiesSection';
 import { RecruitmentSection } from './components/RecruitmentSection';
+import { SideRail } from './components/SideRail';
 import { AiAssistantModal } from './components/AiAssistantModal';
 import { PortalModal } from './components/PortalModal';
 import { DepartmentsModal } from './components/DepartmentsModal';
@@ -98,8 +99,10 @@ export default function App({ page = 'home' }: { page?: SitePage }) {
         onOpenMenuSection={handleMenuSection}
       />}
 
-      {/* Main Content Hub */}
-      <main className="flex-1">
+      {/* Main Content Hub (home page: slim guide on the left, sections on the right) */}
+      <div className="flex-1 flex flex-col xl:flex-row">
+      {page === 'home' && <SideRail onOpenAi={() => setIsAiOpen(true)} onOpenPortal={handleOpenPortal} />}
+      <main className="flex-1 min-w-0">
         {page === 'about' && <AboutPage />}
         {page === 'organization' && <OrganizationPage />}
         {page === 'admission' && <AdmissionPage />}
@@ -120,6 +123,7 @@ export default function App({ page = 'home' }: { page?: SitePage }) {
         <RecruitmentSection />
         </>)}
       </main>
+      </div>
 
       {/* Footer */}
       <Footer 

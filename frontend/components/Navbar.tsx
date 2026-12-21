@@ -56,14 +56,20 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-stone-200 shadow-xs">
-      
+      {/* School colours: red · white · blue */}
+      <div className="flex h-1" aria-hidden="true">
+        <div className="flex-1 bg-jitsin-red" />
+        <div className="flex-1 bg-stone-100" />
+        <div className="flex-1 bg-jitsin-blue" />
+      </div>
+
       {/* Top Banner Alert Strip + Direct Portal Buttons */}
       <div className="bg-jitsin-red text-amber-200 text-xs px-4 py-1.5 flex justify-between items-center tracking-wide border-b border-amber-900/30">
         <div className="container mx-auto flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs">
           
           <div className="flex items-center space-x-2">
             <span className="font-semibold bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded text-[10px]">校训</span>
-            <span className="font-serif">敬爱勤诚 · 弘扬日新精神 · 培育世纪栋梁</span>
+            <span className="font-serif">敬爱勤朴 · 弘扬日新精神 · 培育世纪栋梁</span>
           </div>
 
           {/* Quick Portal Switchers (Desktop) */}

@@ -87,7 +87,14 @@ service cloud.firestore {
     // 单点登录与系统审计日志：仅允许写入本人记录；只有管理员可读取
     match /portal_access_logs/{logId} {
       allow read: if isWebAdmin();
-      allow create: if request.auth != null && request.resource.data.userUid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['portalId', 'accountName', 'userUid', 'timestamp'])
+        && request.resource.data.portalId is string
+        && request.resource.data.portalId.size() <= 50
+        && request.resource.data.accountName is string
+        && request.resource.data.accountName.size() <= 200
+        && request.resource.data.timestamp == request.time;
       allow update, delete: if false;
     }
   }

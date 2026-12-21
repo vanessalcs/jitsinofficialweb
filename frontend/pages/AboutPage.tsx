@@ -45,8 +45,8 @@ export const AboutPage: React.FC = () => (
       <div className="grid lg:grid-cols-5 gap-5">
         <Card className="lg:col-span-2 p-6 flex flex-col items-center justify-center text-center bg-gradient-to-br from-amber-50 to-white">
           <span className="text-[11px] font-bold tracking-[0.2em] text-amber-700">校训</span>
-          <img src="/history/motto.png" alt="校训：敬爱勤诚" className="mt-3 w-full max-w-xs mix-blend-multiply" />
-          <div className="mt-3 font-serif text-xl font-bold text-jitsin-red tracking-[0.3em]">敬 · 爱 · 勤 · 诚</div>
+          <img src="/history/motto.png" alt="校训：敬爱勤朴" className="mt-3 w-full max-w-xs mix-blend-multiply" />
+          <div className="mt-3 font-serif text-xl font-bold text-jitsin-red tracking-[0.3em]">敬 · 爱 · 勤 · 朴</div>
         </Card>
         <div className="lg:col-span-3 grid gap-4">
           {[

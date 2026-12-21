@@ -151,12 +151,14 @@ export const RecruitmentSection: React.FC = () => {
                     {job.title}
                   </h3>
 
-                  <div className="flex items-center gap-4 text-xs text-stone-500">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      申请截止日期: {job.deadline}
-                    </span>
-                  </div>
+                  {job.deadline && (
+                    <div className="flex items-center gap-4 text-xs text-stone-500">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        申请截止日期: {job.deadline}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -181,7 +183,7 @@ export const RecruitmentSection: React.FC = () => {
 
               {/* Collapsible Requirements */}
               {selectedJob?.id === job.id && (
-                <div className="mt-6 pt-6 border-t border-stone-200 grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-top-2 duration-200">
+                <div className={`mt-6 pt-6 border-t border-stone-200 grid grid-cols-1 ${job.responsibilities.length > 0 ? 'md:grid-cols-2' : ''} gap-6 animate-in slide-in-from-top-2 duration-200`}>
                   <div>
                     <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                       <CheckCircle className="w-4 h-4 text-emerald-600" />
@@ -194,17 +196,19 @@ export const RecruitmentSection: React.FC = () => {
                     </ul>
                   </div>
 
-                  <div>
-                    <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-jitsin-red" />
-                      主要岗位职责
-                    </h4>
-                    <ul className="space-y-1.5 text-xs text-stone-600 list-disc list-inside">
-                      {job.responsibilities.map((resp, i) => (
-                        <li key={i} className="leading-relaxed">{resp}</li>
-                      ))}
-                    </ul>
-                  </div>
+                  {job.responsibilities.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-jitsin-red" />
+                        主要岗位职责
+                      </h4>
+                      <ul className="space-y-1.5 text-xs text-stone-600 list-disc list-inside">
+                        {job.responsibilities.map((resp, i) => (
+                          <li key={i} className="leading-relaxed">{resp}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

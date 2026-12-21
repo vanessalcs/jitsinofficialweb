@@ -241,8 +241,24 @@ export async function logPortalAccess(portalId: string, accountName: string) {
 // ---- 公开：校内新闻（由管理后台维护）----
 export const NEWS_CATEGORIES: NewsItem['category'][] = ['学术成就', '校务公告', '学生活动', '文娱体育', '外界交流'];
 
+/** Returns a cleaned https Facebook post URL, or '' if the text is not one (only facebook.com / fb.com / fb.watch are accepted). */
+export function cleanFacebookUrl(raw: string | undefined | null): string {
+  const text = (raw || '').trim();
+  if (!text) return '';
+  try {
+    const u = new URL(text);
+    const host = u.hostname.toLowerCase();
+    const ok = /(^|\.)facebook\.com$/.test(host) || /(^|\.)fb\.com$/.test(host) || host === 'fb.watch';
+    if (u.protocol !== 'https:' || !ok) return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+
 export function toNewsItem(id: string, d: Record<string, any>): NewsItem & { published: boolean; imagePath?: string } {
   return {
+    facebookUrl: cleanFacebookUrl(d.facebookUrl) || undefined,
     id,
     title: d.title || '',
     date: d.date || '',

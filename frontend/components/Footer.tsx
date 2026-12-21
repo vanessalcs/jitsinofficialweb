@@ -11,7 +11,12 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection }) => {
   return (
-    <footer className="bg-stone-950 text-stone-400 border-t border-stone-800 text-xs sm:text-sm">
+    <footer className="bg-stone-950 text-stone-400 text-xs sm:text-sm">
+      <div className="flex h-1" aria-hidden="true">
+        <div className="flex-1 bg-jitsin-red" />
+        <div className="flex-1 bg-stone-100" />
+        <div className="flex-1 bg-jitsin-blue" />
+      </div>
       <div className="container mx-auto px-4 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           
@@ -34,7 +39,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
               马来西亚华文独立中学卓越代表。立足南洋百年华教沃土，融通中西现代文明，致力培育兼具中华品格与全球竞争力之栋梁英才。
             </p>
             <div className="pt-1 text-stone-400 text-xs">
-              <span className="font-semibold text-amber-300">校训：</span> 敬 · 爱 · 勤 · 诚
+              <span className="font-semibold text-amber-300">校训：</span> 敬 · 爱 · 勤 · 朴
             </div>
 
             {/* Portal buttons inside footer */}
