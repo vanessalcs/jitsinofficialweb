@@ -256,7 +256,7 @@ export function cleanFacebookUrl(raw: string | undefined | null): string {
   }
 }
 
-export function toNewsItem(id: string, d: Record<string, any>): NewsItem & { published: boolean; imagePath?: string } {
+export function toNewsItem(id: string, d: Record<string, any>): NewsItem & { featured: boolean; published: boolean; imagePath?: string } {
   return {
     facebookUrl: cleanFacebookUrl(d.facebookUrl) || undefined,
     id,

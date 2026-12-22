@@ -210,20 +210,6 @@ export const NewsSection: React.FC = () => {
         )}
 
       </div>
-
-      {/* Campus illustration band, faded into the page */}
-      <div className="mt-6 flex justify-center pointer-events-none" aria-hidden="true">
-        <img
-          src="/campus-illustration.jpg"
-          alt=""
-          loading="lazy"
-          className="w-full max-w-3xl h-auto mix-blend-multiply select-none"
-          style={{
-            WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%)',
-            maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%)',
-          }}
-        />
-      </div>
     </section>
   );
 };

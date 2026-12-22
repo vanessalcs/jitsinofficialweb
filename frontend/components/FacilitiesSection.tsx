@@ -7,7 +7,7 @@ export const FacilitiesSection: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('全部');
   const [activeFacility, setActiveFacility] = useState<Facility | null>(null);
 
-  const categories = ['全部', '教学科研', '体育文娱', '生活辅导', '历史文化'];
+  const categories = ['全部', ...Array.from(new Set(SCHOOL_FACILITIES.map(f => f.category)))];
 
   const filteredFacilities = selectedCategory === '全部'
     ? SCHOOL_FACILITIES

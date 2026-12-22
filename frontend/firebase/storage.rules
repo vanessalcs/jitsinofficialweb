@@ -2,17 +2,7 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // 仅限学校邮箱域名且已验证邮箱的登录用户
-    // (Storage 规则无法读取命名的 Firestore 数据库，因此这里按域名限制；
-    //  谁能看到/删除记录由 firestore.rules 中的成员名单控制)
-    // (The website does not use /documents; any school account, students included, could read and delete
-    //  these files, so access is now limited to website administrators.)
-    function isSchoolAccount() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.matches('.*@jitsin-ind[.]edu[.]my');
-    }
-
+    // /documents: website administrators only (the website itself does not use this folder).
     match /documents/{fileName} {
       allow read: if isWebAdmin();
       allow create: if isWebAdmin()

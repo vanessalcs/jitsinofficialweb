@@ -42,7 +42,7 @@ ${buildCalendarText(/会议/.test(userQuestion))}
 - 地理位置：马来西亚槟城大山脚 Jalan Aston (Bukit Mertajam, Penang)
 - 创校年份：1918年（逾百年历史南洋名校，敬爱勤朴校训）
 - 统考信息：马来西亚华文独立中学全国统一考试（UEC 统考），涵盖高中统考与初中统考。
-- 完善现代设备：${facilitiesListStr}。拥有智慧图书馆、科技STEAM实验室、理化生高标实验室、室内体育馆、男女生宿舍等。
+- 校园设施：${facilitiesListStr}。（只介绍此处列出的设施，不要编造其他设施。）
 - 电话：${SCHOOL_INFO.phone}
 - 邮箱：${SCHOOL_INFO.email}
 - 态度要求：得体庄重，展现独中名校深厚底蕴与现代化活力，条理清晰，使用繁体中文或规范简体中文回复。

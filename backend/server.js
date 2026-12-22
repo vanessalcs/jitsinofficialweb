@@ -27,8 +27,8 @@ const ALLOWED_MODELS = new Set(['gemini-3.5-flash-lite']);
 const ALLOWED_API_VERSIONS = new Set(['v1', 'v1beta1']);
 // Per-IP and global request budgets per 15 min (counted per Cloud Run instance, in memory).
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_PER_IP = 20;
-const RATE_LIMIT_GLOBAL = 60;
+const RATE_LIMIT_PER_IP = 40;
+const RATE_LIMIT_GLOBAL = 120;
 // Extra browser origins allowed to call /api-proxy (comma-separated). Same-origin is always allowed.
 const ALLOWED_ORIGINS = new Set((process?.env?.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean));
 

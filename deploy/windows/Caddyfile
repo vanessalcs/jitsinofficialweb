@@ -1,0 +1,5 @@
+# SITE_DOMAIN comes from deploy\.env. Caddy gets and renews the HTTPS certificate itself.
+{$SITE_DOMAIN} {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}

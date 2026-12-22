@@ -10,3 +10,9 @@ node_modules
 *.log
 Dockerfile
 .dockerignore
+deploy/secrets
+deploy/.env
+deploy/logs
+deploy/caddy-data
+deploy/caddy-config
+deploy/windows
