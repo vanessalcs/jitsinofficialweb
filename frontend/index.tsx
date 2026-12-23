@@ -11,7 +11,7 @@ const isLandingRoute = window.location.pathname === '/landing' || window.locatio
 const isAdminRoute = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '');
-const SITE_PAGES = { '/about': 'about', '/organization': 'organization', '/admission': 'admission' } as const;
+const SITE_PAGES = { '/about': 'about', '/organization': 'organization', '/admission': 'admission', '/calendar': 'calendar' } as const;
 const sitePage = SITE_PAGES[normalizedPath as keyof typeof SITE_PAGES] ?? 'home';
 
 const rootElement = document.getElementById('root');

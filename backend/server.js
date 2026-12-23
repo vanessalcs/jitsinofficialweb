@@ -613,7 +613,7 @@ const FRONTEND_DIST = process?.env?.FRONTEND_DIST || path.resolve(__dirname, '..
 if (fs.existsSync(path.join(FRONTEND_DIST, 'index.html'))) {
   app.use(express.static(FRONTEND_DIST));
   // Only the site's real pages get index.html; any other URL is a genuine 404 (same routes as frontend/index.tsx).
-  const SPA_ROUTES = new Set(['', '/about', '/organization', '/admission', '/admin', '/landing']);
+  const SPA_ROUTES = new Set(['', '/about', '/organization', '/admission', '/calendar', '/admin', '/landing']);
   app.get('/{*splat}', (req, res) => {
     const p = req.path.replace(/\/+$/, '');
     const isPage = SPA_ROUTES.has(p) || p.startsWith('/admin/') || p.startsWith('/landing/');

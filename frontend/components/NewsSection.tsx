@@ -23,17 +23,13 @@ export const NewsSection: React.FC = () => {
     : allNews.filter(n => n.category === selectedCategory);
 
   return (
-    <section id="news" className="relative overflow-hidden pt-16 bg-white">
-      <div className="relative container mx-auto px-4 lg:px-8">
+    <section id="news" className="scroll-mt-32 min-w-0">
+      <div>
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-jitsin-blue text-xs font-bold tracking-wider uppercase mb-2">
-              <Newspaper className="w-4 h-4" />
-              <span>Campus News & Updates</span>
-            </div>
-            <h2 className="text-3xl font-bold font-serif text-stone-900">
+            <h2 className="text-3xl font-bold font-serif text-stone-900 tracking-tight">
               校内最新新闻与动态
             </h2>
             <p className="text-stone-500 text-sm mt-1 max-w-xl">
@@ -66,14 +62,14 @@ export const NewsSection: React.FC = () => {
         )}
 
         {/* News Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredNews.map((news) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredNews.map((news, idx) => (
             <article
               key={news.id}
               onClick={() => setActiveNews(news)}
-              className="group bg-stone-50 rounded-2xl overflow-hidden border border-stone-200/80 hover:shadow-xl hover:border-amber-300 transition-all duration-300 flex flex-col cursor-pointer"
+              className={`group bg-stone-50 rounded-2xl overflow-hidden border border-stone-200/80 hover:shadow-xl hover:border-amber-300 transition-all duration-300 flex flex-col cursor-pointer ${idx === 0 ? 'md:col-span-2 md:flex-row' : ''}`}
             >
-              <div className="relative aspect-[16/10] overflow-hidden bg-stone-200">
+              <div className={`relative aspect-[16/10] overflow-hidden bg-stone-200 ${idx === 0 ? 'md:aspect-auto md:w-1/2 md:min-h-[280px] md:shrink-0' : ''}`}>
                 {news.image ? (
                   <img
                     src={news.image}
@@ -103,7 +99,7 @@ export const NewsSection: React.FC = () => {
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{news.date}</span>
                   </div>
-                  <h3 className="font-bold font-serif text-lg text-stone-900 group-hover:text-jitsin-red transition-colors line-clamp-2 leading-snug mb-3">
+                  <h3 className={`font-bold font-serif text-stone-900 group-hover:text-jitsin-red transition-colors line-clamp-2 leading-snug mb-3 ${idx === 0 ? 'text-lg md:text-2xl' : 'text-lg'}`}>
                     {news.title}
                   </h3>
                   <p className="text-stone-600 text-sm line-clamp-3 leading-relaxed mb-4">

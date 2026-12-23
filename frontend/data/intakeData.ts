@@ -9,7 +9,7 @@ export const INTAKE_CONTACT = {
   form: 'https://docs.google.com/forms/d/e/1FAIpQLScv52z59JMockPO3KRDN1cav48o5-aaHM9TkBHLntOLpjUkoA/viewform',
   applicationForm: 'https://drive.google.com/file/d/1gnVI4CgMsYu_QZNvalEfouL6henpUvC-/view?usp=sharing',
   coCurriculum: 'https://sites.google.com/jitsin-ind.edu.my/co-curriculum',
-  magazine: 'https://issuu.com/jitsinv2/docs/____58___3',
+  magazine: 'https://issuu.com/jitsintimes3?ps=24',
 };
 
 // 日期以马来西亚时间 (UTC+8) 计

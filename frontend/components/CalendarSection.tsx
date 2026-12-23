@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CALENDAR_EVENTS, CALENDAR_UPDATED, CALENDAR_VERSION, SCHOOL_DAYS } from '../calendarData';
 import { CalendarEvent, CalendarEventType } from '../types';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, LayoutGrid, List, Search } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, LayoutGrid, List, Maximize2, Search } from 'lucide-react';
 
 const YEAR = 2027;
 const MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
@@ -36,7 +36,7 @@ const initialMonth = () => {
   return now.getFullYear() === YEAR ? now.getMonth() : 0;
 };
 
-export const CalendarSection: React.FC = () => {
+export const CalendarFull: React.FC = () => {
   const [month, setMonth] = useState(initialMonth);
   const [type, setType] = useState<CalendarEventType | 'all'>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -89,12 +89,12 @@ export const CalendarSection: React.FC = () => {
 
   const compactGrid = (
     <div className="md:hidden bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-      <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-[11px] font-bold text-stone-600 py-2">
+      <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-stone-200 bg-stone-50 text-center text-[11px] font-bold text-stone-600 py-2">
         {WEEKDAYS.map((d, i) => (
           <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-px bg-stone-100">
+      <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-px bg-stone-100">
         {Array.from({ length: leadingBlanks }, (_, i) => (
           <div key={`cblank-${i}`} className="bg-stone-50" />
         ))}
@@ -175,14 +175,14 @@ export const CalendarSection: React.FC = () => {
   );
 
   const monthGrid = (
-    <div className="hidden md:block bg-white rounded-2xl border border-stone-200 shadow-sm overflow-x-auto">
-      <div className="min-w-[640px]">
-        <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-600 py-2.5">
+    <div className="hidden md:block bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+      <div className="min-w-0">
+        <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-600 py-2.5">
           {WEEKDAYS.map((d, i) => (
             <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>星期{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-px bg-stone-100">
+        <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-px bg-stone-100">
           {Array.from({ length: leadingBlanks }, (_, i) => (
             <div key={`blank-${i}`} className="bg-stone-50" />
           ))}
@@ -255,22 +255,15 @@ export const CalendarSection: React.FC = () => {
   );
 
   return (
-    <section id="calendar" className="py-20 bg-stone-100/70 border-y border-stone-200">
-      <div className="container mx-auto px-4 lg:px-8">
+    <div className="p-5 sm:p-8">
+      <div>
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-6 gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-jitsin-red/10 text-jitsin-red text-xs font-bold tracking-wider uppercase mb-2">
-              <CalendarIcon className="w-4 h-4 text-amber-600" />
-              <span>Academic Calendar {YEAR}</span>
-              <span className="text-[11px] font-semibold text-stone-600">
-                {CALENDAR_VERSION} · 更新日期 {CALENDAR_UPDATED}
-              </span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold font-serif text-stone-900">{YEAR} 年全校行事历</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-stone-900">{YEAR} 年全校行事历</h2>
             <p className="text-stone-600 text-xs sm:text-sm mt-1">
-              全学年上课总日数 {SCHOOL_DAYS.reduce((sum, d) => sum + d, 0)} 天
+              全学年上课总日数 {SCHOOL_DAYS.reduce((sum, d) => sum + d, 0)} 天 · {CALENDAR_VERSION} · 更新日期 {CALENDAR_UPDATED}
             </p>
           </div>
 
@@ -356,6 +349,150 @@ export const CalendarSection: React.FC = () => {
           eventList
         )}
       </div>
+    </div>
+  );
+};
+
+/** Home-page widget: a small month grid with the month's dates listed beneath it. The full-year view opens in a dialog. */
+export const CalendarSection: React.FC = () => {
+  const [month, setMonth] = useState(initialMonth);
+  const [selectedIso, setSelectedIso] = useState<string | null>(null);
+
+  const DOT: Record<CalendarEventType, string> = {
+    exam: 'bg-red-500',
+    holiday: 'bg-emerald-500',
+    activity: 'bg-amber-500',
+    meeting: 'bg-blue-500',
+  };
+
+  const monthStart = toIso(month, 1);
+  const daysInMonth = new Date(YEAR, month + 1, 0).getDate();
+  const monthEnd = toIso(month, daysInMonth);
+  const leadingBlanks = (new Date(YEAR, month, 1).getDay() + 6) % 7;
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  const selectedInMonth = selectedIso && selectedIso >= monthStart && selectedIso <= monthEnd ? selectedIso : null;
+  const listed = CALENDAR_EVENTS
+    .filter((e) =>
+      selectedInMonth ? fallsOn(e, selectedInMonth) : e.date <= monthEnd && (e.endDate ?? e.date) >= monthStart
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const go = (m: number) => { setMonth(m); setSelectedIso(null); };
+
+  return (
+    <section id="calendar" className="scroll-mt-32 rounded-2xl border border-stone-200 bg-stone-50 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+        <div className="min-w-0">
+          <h2 className="font-serif font-bold text-stone-900 text-lg leading-tight">{YEAR} 年全校行事历</h2>
+          <p className="text-[11px] text-stone-600 mt-0.5">
+            本月上课 <span className="font-bold text-jitsin-red">{SCHOOL_DAYS[month]}</span> 天 · 全年 {SCHOOL_DAYS.reduce((s, d) => s + d, 0)} 天
+          </p>
+        </div>
+        <div className="flex items-center bg-white border border-stone-200 rounded-xl px-0.5 py-0.5 shrink-0">
+          <button onClick={() => go(month - 1)} disabled={month === 0} aria-label="上一月" className="p-1.5 rounded-lg text-stone-600 hover:bg-stone-100 disabled:opacity-30">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <select
+            value={month}
+            onChange={(e) => go(Number(e.target.value))}
+            aria-label="选择月份"
+            className="bg-transparent text-sm font-bold text-stone-800 px-0.5 focus:outline-none"
+          >
+            {MONTHS.map((name, i) => (
+              <option key={name} value={i}>{name}</option>
+            ))}
+          </select>
+          <button onClick={() => go(month + 1)} disabled={month === 11} aria-label="下一月" className="p-1.5 rounded-lg text-stone-600 hover:bg-stone-100 disabled:opacity-30">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Mini month grid */}
+      <div className="mx-3 rounded-xl border border-stone-200 bg-white overflow-hidden">
+        <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-stone-200 bg-stone-50 text-center text-[11px] font-bold text-stone-600 py-1.5">
+          {WEEKDAYS.map((d, i) => (
+            <div key={d} className={i > 4 ? 'text-jitsin-red' : ''}>{d}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-[repeat(7,minmax(0,1fr))]">
+          {Array.from({ length: leadingBlanks }, (_, i) => <div key={`b-${i}`} />)}
+          {Array.from({ length: daysInMonth }, (_, i) => {
+            const day = i + 1;
+            const iso = toIso(month, day);
+            const kinds = Array.from(new Set(CALENDAR_EVENTS.filter((e) => fallsOn(e, iso)).map((e) => e.type)));
+            const isSelected = selectedInMonth === iso;
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setSelectedIso(isSelected ? null : iso)}
+                aria-label={`${month + 1}月${day}日，${kinds.length ? '有日程' : '无日程'}`}
+                aria-pressed={isSelected}
+                className="h-9 flex flex-col items-center justify-center gap-0.5 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-jitsin-red"
+              >
+                <span
+                  className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-semibold ${
+                    isSelected ? 'bg-jitsin-red text-white' : iso === todayIso ? 'ring-1 ring-jitsin-red text-jitsin-red' : 'text-stone-800'
+                  }`}
+                >
+                  {day}
+                </span>
+                <span className="flex items-center gap-0.5 h-1">
+                  {kinds.map((k) => <span key={k} className={`w-1 h-1 rounded-full ${DOT[k]}`} />)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="px-4 pt-2 pb-1 flex flex-wrap gap-x-3 gap-y-0.5">
+        {(Object.keys(TYPES) as CalendarEventType[]).map((k) => (
+          <span key={k} className="flex items-center gap-1 text-[10px] text-stone-600">
+            <span className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />
+            {TYPES[k].label}
+          </span>
+        ))}
+      </div>
+
+      {/* Dates list */}
+      <div className="px-4 pt-2 pb-3">
+        <div className="flex items-center justify-between mb-1.5">
+          <h3 className="text-xs font-bold text-stone-800">
+            {selectedInMonth ? `${month + 1}月${Number(selectedInMonth.slice(8))}日` : `${MONTHS[month]}日程`}（{listed.length} 项）
+          </h3>
+          {selectedInMonth && (
+            <button onClick={() => setSelectedIso(null)} className="text-[11px] text-jitsin-red font-semibold hover:underline">显示整月</button>
+          )}
+        </div>
+        {listed.length === 0 ? (
+          <p className="text-xs text-stone-500 py-3">没有符合条件的日程。</p>
+        ) : (
+          <ul className="max-h-44 overflow-y-auto divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+            {listed.map((e) => (
+              <li key={e.id} className="px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-stone-700 tabular-nums">{dateLabel(e)}</span>
+                  <span className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${TYPES[e.type].badge}`}>{TYPES[e.type].label}</span>
+                </div>
+                <div className="text-[13px] text-stone-900 leading-snug mt-0.5">{e.title}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <a
+        href="/calendar"
+        className="w-full flex items-center justify-center gap-1.5 border-t border-stone-200 bg-white hover:bg-stone-100 py-2.5 text-xs font-bold text-jitsin-red transition-colors"
+      >
+        <Maximize2 className="w-3.5 h-3.5" />
+        查看全年行事历 · 搜索日程
+      </a>
+
     </section>
   );
 };

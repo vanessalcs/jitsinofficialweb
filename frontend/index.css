@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Banner entrance: the artwork drifts in from the lower right, the rest rises into place after it. */
+@keyframes banner-art-in {
+  from { opacity: 0; transform: translate3d(56px, 28px, 0) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes banner-rise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.banner-art-in { animation: banner-art-in 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both; }
+.banner-rise { animation: banner-rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both; }
+@media (prefers-reduced-motion: reduce) {
+  .banner-art-in, .banner-rise { animation: none; }
+}

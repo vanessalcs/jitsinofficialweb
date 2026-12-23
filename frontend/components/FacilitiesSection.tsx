@@ -14,15 +14,11 @@ export const FacilitiesSection: React.FC = () => {
     : SCHOOL_FACILITIES.filter(f => f.category === selectedCategory);
 
   return (
-    <section id="facilities" className="py-20 bg-stone-50">
+    <section id="facilities" className="py-14 bg-stone-50">
       <div className="container mx-auto px-4 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-jitsin-red/10 text-jitsin-red text-xs font-bold tracking-wider uppercase mb-3">
-            <Building2 className="w-4 h-4 text-amber-500" />
-            <span>State-of-the-Art Facilities</span>
-          </div>
           <h2 className="text-3xl sm:text-4xl font-bold font-serif text-stone-900 tracking-tight">
             现代校园设备与学习环境
           </h2>

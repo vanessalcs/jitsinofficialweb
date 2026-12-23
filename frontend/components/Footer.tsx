@@ -2,6 +2,7 @@ import React from 'react';
 import { SCHOOL_INFO } from '../constants';
 import { PortalType, MenuSectionId } from '../types';
 import { SchoolLogo } from './SchoolLogo';
+import { SocialLinks } from './SocialLinks';
 import { MapPin, Phone, Mail, Clock, ShieldCheck, Heart, GraduationCap, CreditCard, ShieldAlert } from 'lucide-react';
 
 interface FooterProps {
@@ -40,6 +41,11 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPortal, onOpenMenuSection 
             </p>
             <div className="pt-1 text-stone-400 text-xs">
               <span className="font-semibold text-amber-300">校训：</span> 敬 · 爱 · 勤 · 朴
+            </div>
+
+            <div className="pt-1">
+              <span className="text-[11px] text-stone-500 font-semibold block mb-2 uppercase">关注我们：</span>
+              <SocialLinks />
             </div>
 
             {/* Portal buttons inside footer */}

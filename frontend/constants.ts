@@ -12,6 +12,13 @@ export const SCHOOL_INFO = {
   workingHours: '星期一至星期五: 7:30 AM - 4:30 PM | 星期六: 8:00 AM - 12:30 PM',
 };
 
+// Official social accounts (taken from the school's original website, jitsin-ind.edu.my)
+export const SOCIAL_LINKS = [
+  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/jsindhighschool' },
+  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/jitsin_ind/' },
+  { id: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@jitsinindependenthighschoo5826' },
+] as const;
+
 // 2027 统考官方考期倒计时配置（完全按照 2027 校历核定版）
 export const UEC_COUNTDOWNS: CountdownConfig[] = [
   {
@@ -91,7 +98,7 @@ export const PORTALS_DATA: PortalConfig[] = [
   {
     id: 'payment',
     title: '学杂费线上支付平台',
-    subtitle: 'Online Fee Payment Gateway',
+    subtitle: 'Online Fee Payment Portal',
     description: '日新独中官方线上缴费通道，支持 FPX 网上银行、信用卡、电子钱包及分期交款。随时查阅每月学费账单、宿舍住宿费及赞助收据。',
     iconName: 'CreditCard',
     badge: '财务缴费直通',
@@ -265,3 +272,9 @@ export const RECRUITMENT_LIST: RecruitmentJob[] = [
     deadline: ''
   }
 ];
+
+// 毕业刊与校刊《日新时代》（Issuu）
+export const PUBLICATIONS = {
+  yearbook: { id: 'yearbook', title: '毕业刊', subtitle: 'Graduation Yearbook', url: 'https://issuu.com/jitsintimes3/stacks/e962b7a476284f7583364c2fde5b970c?ps=28' },
+  magazine: { id: 'magazine', title: '日新时代', subtitle: '校刊 School Magazine', url: 'https://issuu.com/jitsintimes3?ps=24' },
+} as const;

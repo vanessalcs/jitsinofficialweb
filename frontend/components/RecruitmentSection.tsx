@@ -87,16 +87,12 @@ export const RecruitmentSection: React.FC = () => {
   };
 
   return (
-    <section id="recruitment" className="py-20 bg-white">
+    <section id="recruitment" className="py-14 bg-white">
       <div className="container mx-auto px-4 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-jitsin-red/10 text-jitsin-red text-xs font-bold tracking-wider uppercase mb-3">
-              <Briefcase className="w-4 h-4 text-amber-500" />
-              <span>Career & Recruitment</span>
-            </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-serif text-stone-900 tracking-tight">
               诚聘贤才 · 共育桃李
             </h2>
@@ -115,9 +111,9 @@ export const RecruitmentSection: React.FC = () => {
         </div>
 
         {/* Jobs List */}
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           {jobs.length === 0 && (
-            <div className="bg-stone-50 rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-600">
+            <div className="lg:col-span-2 bg-stone-50 rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-600">
               目前暂无开放的职位。欢迎将简历电邮至{' '}
               <a href={`mailto:${SCHOOL_INFO.email}`} className="text-jitsin-red font-semibold underline">
                 {SCHOOL_INFO.email}
@@ -130,7 +126,7 @@ export const RecruitmentSection: React.FC = () => {
               key={job.id}
               className="bg-stone-50 rounded-2xl p-6 border border-stone-200 hover:border-amber-400 hover:shadow-lg transition-all"
             >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold bg-jitsin-red text-white px-2.5 py-0.5 rounded-full">

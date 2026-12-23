@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Timer, Newspaper, CalendarDays, Building2, Briefcase, Sparkles, GraduationCap, CreditCard, ArrowUp, Phone } from 'lucide-react';
-import { SCHOOL_INFO } from '../constants';
+import { Newspaper, CalendarDays, Building2, Briefcase, Sparkles, GraduationCap, CreditCard, ArrowUp, Phone, BookOpen, ArrowUpRight } from 'lucide-react';
+import { SCHOOL_INFO, PUBLICATIONS } from '../constants';
 import { PortalType } from '../types';
 
 interface SideRailProps {
@@ -9,7 +9,6 @@ interface SideRailProps {
 }
 
 const SECTIONS = [
-  { id: 'countdown', label: '统考倒数', icon: Timer },
   { id: 'news', label: '校内新闻', icon: Newspaper },
   { id: 'calendar', label: '行事历', icon: CalendarDays },
   { id: 'facilities', label: '校园设施', icon: Building2 },
@@ -51,7 +50,7 @@ export const SideRail: React.FC<SideRailProps> = ({ onOpenAi, onOpenPortal }) =>
   const quick = 'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors text-left';
 
   return (
-    <aside className="hidden xl:block w-60 shrink-0 bg-white border-r border-stone-200">
+    <aside className="hidden 2xl:block w-60 shrink-0 bg-white border-r border-stone-200">
       <div className="sticky top-24 p-4 space-y-4">
         <div>
           <div className="text-[10px] font-bold tracking-[0.18em] text-stone-400 uppercase px-1 mb-2">快速导览</div>
@@ -71,6 +70,29 @@ export const SideRail: React.FC<SideRailProps> = ({ onOpenAi, onOpenPortal }) =>
               );
             })}
           </nav>
+        </div>
+
+        <div className="pt-4 border-t border-stone-200 space-y-0.5">
+          <div className="text-[10px] font-bold tracking-[0.18em] text-stone-400 uppercase px-1 mb-2">校刊与毕业刊</div>
+          {[
+            { ...PUBLICATIONS.yearbook, icon: GraduationCap },
+            { ...PUBLICATIONS.magazine, icon: BookOpen },
+          ].map(({ id, title, subtitle, url, icon: Icon }) => (
+            <a
+              key={id}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${quick} text-stone-700 hover:bg-jitsin-lightblue hover:text-jitsin-blue group`}
+            >
+              <Icon className="w-4 h-4 shrink-0 text-stone-400 group-hover:text-jitsin-blue" />
+              <span className="flex-1 min-w-0">
+                <span className="block leading-tight">{title}</span>
+                <span className="block text-[10px] font-medium text-stone-500 leading-tight mt-0.5">{subtitle}</span>
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-stone-400" />
+            </a>
+          ))}
         </div>
 
         <div className="pt-4 border-t border-stone-200 space-y-1.5">

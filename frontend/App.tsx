@@ -15,10 +15,11 @@ import { Footer } from './components/Footer';
 import { AboutPage } from './pages/AboutPage';
 import { OrganizationPage } from './pages/OrganizationPage';
 import { AdmissionPage } from './pages/AdmissionPage';
+import { CalendarPage } from './pages/CalendarPage';
 import { PortalType, MenuSectionId } from './types';
 import { PORTAL_LINKS } from './constants';
 
-export type SitePage = 'home' | 'about' | 'organization' | 'admission';
+export type SitePage = 'home' | 'about' | 'organization' | 'admission' | 'calendar';
 
 // 菜单项目对应的独立页面；加入我们仍以弹窗显示
 const MENU_TARGETS: Partial<Record<MenuSectionId, string>> = {
@@ -34,6 +35,7 @@ const PAGE_TITLES: Record<SitePage, string> = {
   about: '关于日新 | 大山脚日新独立中学',
   organization: '学校组织 | 大山脚日新独立中学',
   admission: '招生专区 | 大山脚日新独立中学',
+  calendar: '2027 年全校行事历 | 大山脚日新独立中学',
 };
 
 export default function App({ page = 'home' }: { page?: SitePage }) {
@@ -90,36 +92,38 @@ export default function App({ page = 'home' }: { page?: SitePage }) {
         onOpenAiChat={() => setIsAiOpen(true)}
         onOpenPortal={handleOpenPortal}
         onOpenMenuSection={handleMenuSection}
+        showIntro={page === 'home'}
       />
 
       {/* Hero Showcase with Direct Portal Access & Section Prompts */}
-      {page === 'home' && <HeroBanner 
-        onOpenAi={() => setIsAiOpen(true)}
+      {page === 'home' && <HeroBanner
         onOpenPortal={handleOpenPortal}
         onOpenMenuSection={handleMenuSection}
       />}
 
       {/* Main Content Hub (home page: slim guide on the left, sections on the right) */}
-      <div className="flex-1 flex flex-col xl:flex-row">
+      <div className="flex-1 flex flex-col 2xl:flex-row">
       {page === 'home' && <SideRail onOpenAi={() => setIsAiOpen(true)} onOpenPortal={handleOpenPortal} />}
       <main className="flex-1 min-w-0">
         {page === 'about' && <AboutPage />}
         {page === 'organization' && <OrganizationPage />}
         {page === 'admission' && <AdmissionPage />}
+        {page === 'calendar' && <CalendarPage />}
         {page === 'home' && (<>
-        {/* 1. UEC Unified Examination Countdown */}
-        <UecCountdown />
+        {/* News leads; the countdown and a small calendar sit beside it as widgets */}
+        <div className="bg-white">
+          <div className="container mx-auto px-4 lg:px-8 py-10 lg:py-12 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] items-start">
+            <div className="space-y-8 min-w-0">
+              <NewsSection />
+            </div>
+            <div className="space-y-5 min-w-0">
+              <UecCountdown id="countdown" />
+              <CalendarSection />
+            </div>
+          </div>
+        </div>
 
-        {/* 2. School News & Updates */}
-        <NewsSection />
-
-        {/* 3. Academic Calendar & Schedule */}
-        <CalendarSection />
-
-        {/* 4. Campus Facilities Showcase (Open for public, students, parents) */}
         <FacilitiesSection />
-
-        {/* 5. Career & Staff Recruitment */}
         <RecruitmentSection />
         </>)}
       </main>
